@@ -170,3 +170,24 @@ test('parseQuery sépare mots et expressions', () => {
     { text: 'vpn', phrase: false }, { text: 'pare-feu du', phrase: true }, { text: '-x', phrase: false },
   ])
 })
+
+test('à titre égal, la page qui parle le plus du sujet passe devant, puis la plus récente', () => {
+  const s = setup()
+  s.add('Dense', 'vpn vpn vpn')
+  s.add('Ancienne', 'vpn et autre chose')
+  s.add('Récente', 'vpn et autre chose')
+  assert.deepEqual(s.titles('vpn'), ['Dense', 'Récente', 'Ancienne'])
+})
+
+test('avec un terme très répandu, les titres passent toujours devant et chaque page ne sort qu’une fois', () => {
+  const s = setup()
+  s.add('Commun')
+  s.add('Le mot commun')
+  s.add('COMMUN en majuscules')
+  for (let i = 0; i < 400; i++) s.add(`Page ${i}`, 'commun')
+  const { hits } = s.index.search('commun', { exact: false, limit: 500 })
+  assert.deepEqual(hits.slice(0, 4).map((h) => h.title), ['Commun', 'COMMUN en majuscules', 'Le mot commun', 'Page 399'])
+  assert.equal(new Set(hits.map((h) => h.pageId)).size, 403)
+  assert.equal(hits.length, 403)
+  assert.equal(s.index.search('commun', { exact: true, limit: 500 }).hits.length, 401)
+})

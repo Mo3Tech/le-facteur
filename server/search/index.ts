@@ -4,20 +4,44 @@ import type { Db } from '../db.ts'
 import { charCount, fold, norm } from './normalize.ts'
 import { parseQuery } from './query.ts'
 import type { Term } from './query.ts'
-import { bestLine, buildSnippet, contains } from './snippet.ts'
+import { bestLine, buildSnippet, contains, occurrences } from './snippet.ts'
 import type { Needle } from './snippet.ts'
+import { Vocabulary } from './typo.ts'
 
 const TRIGRAM = 3
 const DEFAULT_LIMIT = 30
+/** Avec moins de résultats, on cherche aussi une faute de frappe. */
+const FEW_HITS = 3
+/**
+ * Jusqu'à ce nombre, toutes les pages trouvées sont lues et classées par pertinence.
+ * Au-delà, les termes sont trop répandus pour départager les pages : la date suffit.
+ */
+const RANKED_MAX = 300
+const TYPICAL_LENGTH = 2000
 
-type EntryRow = { page_id: string; title: string; body: string; block_ids: string }
+type EntryRow = { id: number; page_id: string; title: string; folded_title: string; body: string; block_ids: string }
+
+type Candidate = { id: number }
+
+type Match = { table: 'fts_folded' | 'fts_exact' | 'fts_words'; expression: string }
 
 type Plan = {
   needles: Needle[]
-  /** Expression FTS5 par table; une ligne doit satisfaire toutes les tables présentes. */
-  matches: { table: 'fts_folded' | 'fts_exact' | 'fts_words'; expression: string }[]
+  /** Une page doit satisfaire toutes ces expressions FTS5. */
+  matches: Match[]
   /** L'index ne suffit pas à trancher : le texte de chaque candidat est relu. */
   verify: Needle[]
+}
+
+type Query = Plan & { exact: boolean; whole: string }
+
+/** Fréquence des termes, amortie, et ramenée à la longueur du texte (BM25 sans le poids par rareté). */
+function relevance(body: string, needles: Needle[]): number {
+  const length = 0.25 + 0.75 * (body.length / TYPICAL_LENGTH)
+  return needles.reduce((sum, needle) => {
+    const count = occurrences(body, needle)
+    return sum + count / (count + 1.2 * length)
+  }, 0)
 }
 
 const quote = (s: string): string => `"${s.replaceAll('"', '""')}"`
@@ -53,27 +77,29 @@ function planQuery(terms: Term[], exact: boolean): Plan {
 }
 
 export class SearchIndex {
+  readonly vocabulary: Vocabulary
   #db: Db
 
   constructor(db: Db) {
     this.#db = db
+    this.vocabulary = new Vocabulary(db)
   }
 
   /** Aligne l'index sur l'état actuel de la page, y compris si elle est à la corbeille. */
   put(pageId: string): void {
     this.#db.tx(() => {
       this.remove(pageId)
-      const page = this.#db.get<{ title: string; blocks: string; updated_at: number }>(
-        'SELECT title, blocks, updated_at FROM pages WHERE id = ? AND trashed_at IS NULL', pageId,
+      const page = this.#db.get<{ title: string; blocks: string }>(
+        'SELECT title, blocks FROM pages WHERE id = ? AND trashed_at IS NULL', pageId,
       )
       if (!page) return
       const title = page.title.normalize('NFC').trim()
       const lines = blockLines(JSON.parse(page.blocks) as Block[])
       const body = lines.map((line) => line.text).join('\n').normalize('NFC')
       const { id } = this.#db.get<{ id: number }>(
-        `INSERT INTO entries (page_id, title, folded_title, body, block_ids, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
-        pageId, title, fold(title), body, JSON.stringify(lines.map((line) => line.blockId)), page.updated_at,
+        `INSERT INTO entries (page_id, title, folded_title, body, block_ids)
+         VALUES (?, ?, ?, ?, ?) RETURNING id`,
+        pageId, title, fold(title), body, JSON.stringify(lines.map((line) => line.blockId)),
       )!
       const insert = (table: string, normalize: (s: string) => string): void => {
         this.#db.run(`INSERT INTO ${table} (rowid, title, body) VALUES (?, ?, ?)`, id, normalize(title), normalize(body))
@@ -81,6 +107,7 @@ export class SearchIndex {
       insert('fts_folded', fold)
       insert('fts_exact', norm)
       insert('fts_words', fold)
+      this.vocabulary.add(`${title}\n${body}`)
     })
   }
 
@@ -101,53 +128,117 @@ export class SearchIndex {
         this.#db.run(`INSERT INTO ${table} (${table}) VALUES ('delete-all')`)
       }
       this.#db.run('DELETE FROM entries')
-      for (const { id } of this.#db.all<{ id: string }>('SELECT id FROM pages WHERE trashed_at IS NULL')) this.put(id)
+      for (const { id } of this.#db.all<{ id: string }>('SELECT id FROM pages WHERE trashed_at IS NULL ORDER BY updated_at')) this.put(id)
     })
   }
 
   search(q: string, options: { exact: boolean; limit?: number }): SearchResult {
     const start = performance.now()
-    const hits = this.#find(parseQuery(q), options.exact, options.limit ?? DEFAULT_LIMIT)
-    return { hits, near: null, tookMs: performance.now() - start }
+    const limit = options.limit ?? DEFAULT_LIMIT
+    const terms = parseQuery(q)
+    const hits = this.#find(terms, options.exact, limit)
+    const near = options.exact || hits.length >= FEW_HITS ? null : this.#findNear(terms, hits, limit)
+    return { hits, near, tookMs: performance.now() - start }
+  }
+
+  #findNear(terms: Term[], known: Hit[], limit: number): SearchResult['near'] {
+    const choices = terms.map(({ text, phrase }) => {
+      const word = fold(text)
+      return phrase || this.vocabulary.has(word) ? [] : this.vocabulary.nearest(word)
+    })
+    const attempts = Math.max(0, ...choices.map((words) => words.length))
+    const knownIds = new Set(known.map((hit) => hit.pageId))
+    for (let i = 0; i < attempts; i++) {
+      const corrected = terms.map((term, t) => {
+        const words = choices[t]!
+        return words.length ? { ...term, text: words[Math.min(i, words.length - 1)]! } : term
+      })
+      const hits = this.#find(corrected, false, limit).filter((hit) => !knownIds.has(hit.pageId))
+      if (hits.length) return { term: corrected.map((term) => term.text).join(' '), hits }
+    }
+    return null
   }
 
   #find(terms: Term[], exact: boolean, limit: number): Hit[] {
     const plan = planQuery(terms, exact)
     if (!plan.matches.length) return []
+    const query: Query = { ...plan, exact, whole: fold(terms.map((term) => term.text).join(' ')) }
+    const ids = this.#match(query, `LIMIT ${RANKED_MAX + 1}`)
+    const rows = ids.length <= RANKED_MAX ? this.#ranked(query, ids) : this.#byDate(query)
 
     const hits: Hit[] = []
-    const normalize = exact ? norm : fold
-    for (const row of this.#candidates(plan, fold(terms.map((term) => term.text).join(' ')))) {
-      if (plan.verify.length) {
-        const text = normalize(`${row.title}\n${row.body}`)
-        if (!plan.verify.every((needle) => contains(text, needle))) continue
-      }
+    for (const row of rows) {
       hits.push(this.#toHit(row, plan.needles, exact))
       if (hits.length === limit) break
     }
     return hits
   }
 
-  /** Titre exact, début du titre, ailleurs dans le titre, puis contenu. À égalité : pertinence, puis date. */
-  #candidates({ matches }: Plan, whole: string): Iterable<EntryRow> {
-    const [main, ...others] = matches
-    const inTitle = matches.map((m) => `e.id IN (SELECT rowid FROM ${m.table} WHERE ${m.table} MATCH ?)`).join(' AND ')
-    // La pertinence d'une ou deux lettres n'a pas de sens et coûterait cher : la date suffit.
-    const relevance = main!.table === 'fts_words' ? '' : `${main!.table}.rank,`
-    return this.#db.iterate<EntryRow>(
-      `SELECT e.page_id, e.title, e.body, e.block_ids
-         FROM ${main!.table} JOIN entries e ON e.id = ${main!.table}.rowid
-        WHERE ${main!.table} MATCH ?
-          ${others.map((m) => `AND e.id IN (SELECT rowid FROM ${m.table} WHERE ${m.table} MATCH ?)`).join(' ')}
-        ORDER BY CASE
-            WHEN e.folded_title = ? THEN 0
-            WHEN substr(e.folded_title, 1, ?) = ? THEN 1
-            WHEN ${inTitle} THEN 2
-            ELSE 3 END,
-          ${relevance} e.updated_at DESC`,
-      main!.expression, ...others.map((m) => m.expression),
-      whole, charCount(whole), whole, ...matches.map((m) => `title : (${m.expression})`),
+  /** Pages qui satisfont la requête, de la plus récente à la plus ancienne. */
+  #match(query: Query, tail: string, column?: 'title'): Candidate[] {
+    return [...this.#stream(query, tail, column)]
+  }
+
+  #stream({ matches }: Query, tail = '', column?: 'title'): Iterable<Candidate> {
+    const [main, ...others] = matches as [Match, ...Match[]]
+    // Le « + » empêche SQLite de relancer MATCH pour chaque rowid de la liste.
+    const rest = others.map((m) => `AND +rowid IN (SELECT rowid FROM ${m.table} WHERE ${m.table} MATCH ?)`).join(' ')
+    return this.#db.iterate<Candidate>(
+      `SELECT rowid AS id FROM ${main.table} WHERE ${main.table} MATCH ? ${rest} ORDER BY rowid DESC ${tail}`,
+      ...matches.map((m) => (column ? `${column} : (${m.expression})` : m.expression)),
     )
+  }
+
+  #read(id: number, verify: Needle[], normalize: (s: string) => string): EntryRow | null {
+    const row = this.#db.get<EntryRow>(
+      'SELECT id, page_id, title, folded_title, body, block_ids FROM entries WHERE id = ?', id,
+    )!
+    if (!verify.length) return row
+    const text = normalize(`${row.title}\n${row.body}`)
+    return verify.every((needle) => contains(text, needle)) ? row : null
+  }
+
+  /** Titre exact, début du titre, ailleurs dans le titre, puis contenu. À égalité : pertinence, puis date. */
+  #ranked({ needles, verify, exact, whole }: Query, ids: Candidate[]): EntryRow[] {
+    const normalize = exact ? norm : fold
+    return ids
+      .map(({ id }) => this.#read(id, verify, normalize))
+      .filter((row) => row !== null)
+      .map((row) => {
+        const title = exact ? norm(row.title) : row.folded_title
+        const tier = row.folded_title === whole ? 0
+          : row.folded_title.startsWith(whole) ? 1
+          : needles.every((needle) => contains(title, needle)) ? 2 : 3
+        return { row, tier, score: relevance(normalize(row.body), needles) }
+      })
+      .sort((a, b) => a.tier - b.tier || b.score - a.score || b.row.id - a.row.id)
+      .map(({ row }) => row)
+  }
+
+  /** Mêmes paliers, lus à la demande : la lecture s'arrête dès que l'écran est rempli. */
+  *#byDate(query: Query): Generator<EntryRow> {
+    const { needles, verify, exact, whole } = query
+    const normalize = exact ? norm : fold
+    const seen = new Set<number>()
+    // Un titre qui commence par la requête la satisfait déjà; seule la casse exacte reste à relire.
+    const byTitle = this.#db.iterate<Candidate>(
+      `SELECT id FROM entries WHERE folded_title >= ? AND folded_title < ?
+        ORDER BY folded_title = ? DESC, id DESC`,
+      whole, `${whole}\u{10ffff}`, whole,
+    )
+    const tiers: [Iterable<Candidate>, Needle[]][] = [
+      [byTitle, exact ? needles : []],
+      [this.#stream(query, '', 'title'), verify],
+      [this.#stream(query), verify],
+    ]
+    for (const [ids, toVerify] of tiers) {
+      for (const { id } of ids) {
+        const row = seen.has(id) ? null : this.#read(id, toVerify, normalize)
+        if (!row) continue
+        seen.add(id)
+        yield row
+      }
+    }
   }
 
   #toHit(row: EntryRow, needles: Needle[], exact: boolean): Hit {

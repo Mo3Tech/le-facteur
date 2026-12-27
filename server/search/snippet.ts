@@ -17,6 +17,12 @@ export function contains(haystack: string, needle: Needle): boolean {
   return !positions(haystack, needle).next().done
 }
 
+export function occurrences(haystack: string, needle: Needle): number {
+  let count = 0
+  for (const _ of positions(haystack, needle)) count++
+  return count
+}
+
 function marksIn(line: string, needles: Needle[], exact: boolean): [number, number][] {
   const text = norm(line)
   const folded = exact ? null : foldWithMap(text)

@@ -15,9 +15,7 @@ const foldChar = (c: string): string =>
 
 /** Texte sans accents ni majuscules, base de la recherche normale. */
 export function fold(s: string): string {
-  let out = ''
-  for (const c of norm(s)) out += foldChar(c)
-  return out
+  return norm(s).replace(/[^\p{ASCII}]/gu, foldChar).toLowerCase()
 }
 
 /** Même résultat que fold(), avec la position d'origine de chaque caractère. Attend un texte passé par norm(). */

@@ -45,7 +45,7 @@ export class PageStore {
       const blocks = input.blocks ?? []
       this.#db.run(
         'INSERT INTO pages (id, parent_id, title, icon, position, blocks, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        id, parentId, input.title ?? '', input.icon ?? null, this.#siblings(parentId).length,
+        id, parentId, input.title ?? '', input.icon ?? null, this.#nextPosition(parentId),
         JSON.stringify(blocks), this.#now(),
       )
       this.#saveLinks(id, blocks)
@@ -157,6 +157,12 @@ export class PageStore {
 
   #list(sql: string, ...args: (string | number)[]): PageMeta[] {
     return this.#db.all<MetaRow>(sql, ...args).map(toMeta)
+  }
+
+  #nextPosition(parentId: string | null): number {
+    return this.#db.get<{ next: number }>(
+      'SELECT COALESCE(MAX(position) + 1, 0) AS next FROM pages WHERE parent_id IS ?', parentId,
+    )!.next
   }
 
   #siblings(parentId: string | null): string[] {

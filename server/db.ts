@@ -26,6 +26,7 @@ const MIGRATIONS = [
    ) WITHOUT ROWID;
    CREATE INDEX links_target ON links(target_id);`,
 
+  // entries.id croît à chaque réindexation : l'ordre des id est donc celui des dernières modifications.
   // Les index ne gardent pas le texte (content=''), déjà présent dans entries.
   `CREATE TABLE entries (
      id INTEGER PRIMARY KEY,
@@ -33,12 +34,14 @@ const MIGRATIONS = [
      title TEXT NOT NULL,
      folded_title TEXT NOT NULL,
      body TEXT NOT NULL,
-     block_ids TEXT NOT NULL,
-     updated_at INTEGER NOT NULL
+     block_ids TEXT NOT NULL
    );
+   CREATE INDEX entries_title ON entries(folded_title);
    CREATE VIRTUAL TABLE fts_folded USING fts5(title, body, content='', contentless_delete=1, tokenize='trigram case_sensitive 1');
    CREATE VIRTUAL TABLE fts_exact USING fts5(title, body, content='', contentless_delete=1, tokenize='trigram case_sensitive 1');
    CREATE VIRTUAL TABLE fts_words USING fts5(title, body, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 0', prefix='1 2');`,
+
+  `CREATE VIRTUAL TABLE vocabulary USING fts5vocab(fts_words, 'row');`,
 ]
 
 export class Db {
@@ -74,8 +77,9 @@ export class Db {
     return this.#prepare(sql).all(...args) as T[]
   }
 
+  /** Requête préparée à chaque appel : deux lectures ouvertes sur une même requête partagée s'invalideraient. */
   iterate<T>(sql: string, ...args: SQLInputValue[]): Iterable<T> {
-    return this.#prepare(sql).iterate(...args) as Iterable<T>
+    return this.raw.prepare(sql).iterate(...args) as Iterable<T>
   }
 
   run(sql: string, ...args: SQLInputValue[]): number {
