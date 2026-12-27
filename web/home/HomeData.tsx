@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { HomeData } from '../../shared/types.ts'
+import type { HomeData, PageMeta, PagePatch } from '../../shared/types.ts'
 import { api } from '../api.ts'
 import { navigate } from '../router.ts'
 import { useNotify } from '../ui/Toast.tsx'
@@ -10,6 +10,9 @@ type HomeState = {
   error: unknown
   reload: () => Promise<void>
   createPage: (parentId?: string) => Promise<void>
+  byId: ReadonlyMap<string, PageMeta>
+  /** Reflète une modification locale sans attendre le serveur. */
+  patchPage: (id: string, patch: PagePatch) => void
 }
 
 const Context = createContext<HomeState | null>(null)
@@ -39,6 +42,14 @@ export function HomeProvider({ children }: { children: ReactNode }) {
     }
   }, [reload, notify])
 
+  const patchPage = useCallback((id: string, { title, icon, favorite }: PagePatch) => setData((current) => {
+    if (!current) return current
+    const apply = (page: PageMeta): PageMeta => page.id !== id ? page
+      : { ...page, title: title ?? page.title, icon: icon === undefined ? page.icon : icon, favorite: favorite ?? page.favorite }
+    const tree = current.tree.map(apply)
+    return { recents: current.recents.map(apply), favorites: tree.filter((page) => page.favorite), tree }
+  }), [])
+
   useEffect(() => {
     void reload()
     // De retour sur l'app après l'avoir quittée, les listes peuvent avoir changé sur un autre appareil.
@@ -47,7 +58,8 @@ export function HomeProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [reload])
 
-  const value = useMemo(() => ({ data, error, reload, createPage }), [data, error, reload, createPage])
+  const byId = useMemo(() => new Map(data?.tree.map((page) => [page.id, page])), [data])
+  const value = useMemo(() => ({ data, error, reload, createPage, byId, patchPage }), [data, error, reload, createPage, byId, patchPage])
   return <Context value={value}>{children}</Context>
 }
 

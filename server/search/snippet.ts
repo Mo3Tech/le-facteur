@@ -1,5 +1,5 @@
 import type { SnippetPart } from '../../shared/types.ts'
-import { foldWithMap, isWordChar, norm } from './normalize.ts'
+import { foldWithMap, isWordChar, norm } from '../../shared/normalize.ts'
 
 const WINDOW = 160
 const LEAD = 50

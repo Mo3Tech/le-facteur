@@ -1,4 +1,4 @@
-import { norm } from './normalize.ts'
+import { norm } from '../../shared/normalize.ts'
 
 export type Term = { text: string; phrase: boolean }
 

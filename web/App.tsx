@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { Session } from '../shared/types.ts'
 import { api, SESSION_CLOSED } from './api.ts'
 import { HomeProvider } from './home/HomeData.tsx'
@@ -8,8 +8,13 @@ import { usePath } from './router.ts'
 import { EmptyState, ErrorState, Skeleton } from './ui/states.tsx'
 import { ToastProvider } from './ui/Toast.tsx'
 
+// L'éditeur pèse bien plus que le reste : l'accueil s'affiche sans l'attendre.
+const PageView = lazy(() => import('./editor/PageView.tsx'))
+
 function Screen({ path }: { path: string }) {
   if (path === '/') return <EmptyState title="Choisissez une page"><p>Ou appuyez sur Ctrl K pour chercher.</p></EmptyState>
+  const pageId = /^\/p\/([^/]+)$/.exec(path)?.[1]
+  if (pageId) return <Suspense fallback={<Skeleton />}><PageView key={pageId} id={pageId} /></Suspense>
   return <EmptyState title="Page introuvable" />
 }
 

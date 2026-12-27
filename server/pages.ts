@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Block, Page, PageMeta, PagePatch, PageRef } from '../shared/types.ts'
 import { lineage } from './ancestors.ts'
-import { linkedPageIds } from './blocks.ts'
+import { linkedPageIds } from '../shared/blocks.ts'
 import type { Db } from './db.ts'
 
 export class NotFoundError extends Error {}

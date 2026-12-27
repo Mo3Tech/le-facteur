@@ -26,8 +26,13 @@
     "vite": "^8.4.6"
   },
   "dependencies": {
+    "@blocknote/core": "0.59.0",
+    "@blocknote/mantine": "0.59.0",
+    "@blocknote/react": "0.59.0",
     "@fastify/cookie": "^11.1.6",
     "@fastify/static": "^11.0.0",
+    "@mantine/core": "^9.9.2",
+    "@mantine/hooks": "^9.9.2",
     "fastify": "^5.12.10",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",

@@ -1,5 +1,5 @@
 import type { Db } from '../db.ts'
-import { fold } from './normalize.ts'
+import { fold } from '../../shared/normalize.ts'
 
 const MIN_LENGTH = 4
 const TWO_ERRORS_FROM = 8

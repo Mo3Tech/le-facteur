@@ -1,4 +1,4 @@
-import type { Block } from '../shared/types.ts'
+import type { Block } from './types.ts'
 
 type Node = Record<string, unknown>
 

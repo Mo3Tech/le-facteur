@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import type { Block } from '../../shared/types.ts'
 import { openDb } from '../../server/db.ts'
 import { ConflictError, CycleError, PageStore } from '../../server/pages.ts'
-import { blockLines, blocksToText, linkedPageIds } from '../../server/blocks.ts'
+import { blockLines, blocksToText, linkedPageIds } from '../../shared/blocks.ts'
 
 const para = (id: string, text: string, children: Block[] = []): Block => ({
   id, type: 'paragraph', content: [{ type: 'text', text, styles: {} }], children,

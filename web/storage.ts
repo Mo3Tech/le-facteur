@@ -14,7 +14,8 @@ export function stored<T>(key: string, fallback: T): Stored<T> {
     },
     set(value) {
       try {
-        localStorage.setItem(name, JSON.stringify(value))
+        if (value === null) localStorage.removeItem(name)
+        else localStorage.setItem(name, JSON.stringify(value))
       } catch { /* préférence perdue au prochain chargement, sans conséquence */ }
     },
   }
