@@ -11,7 +11,7 @@ const [folder = 'shots', path = '', widths = '390,768,1280,1920'] = process.argv
 const text = (t: string) => [{ type: 'text', text: t, styles: {} }]
 const block = (id: string, type: string, t: string, props = {}): Block => ({ id, type, props, content: text(t), children: [] })
 
-const root = mkdtempSync(join(tmpdir(), 'alinea-shots-'))
+const root = mkdtempSync(join(tmpdir(), 'facteur-shots-'))
 const app = await buildApp({ dataDir: join(root, 'data'), webDir: resolve('dist') })
 await app.listen({ host: '127.0.0.1', port: 0 })
 const url = `http://localhost:${(app.server.address() as AddressInfo).port}`

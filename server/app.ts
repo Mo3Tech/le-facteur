@@ -39,7 +39,7 @@ declare module 'fastify' {
   interface FastifyInstance { services: Services }
 }
 
-const COOKIE = 'alinea_session'
+const COOKIE = 'facteur_session'
 const OPEN_ROUTES = new Set(['/api/session', '/api/setup', '/api/login'])
 const MAX_BODY = 10 * 1024 * 1024
 const MAX_IMPORT = 2 * 1024 ** 3
@@ -108,7 +108,7 @@ function toResponse(error: unknown): { status: number; body: Record<string, unkn
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const now = options.now ?? Date.now
   mkdirSync(options.dataDir, { recursive: true })
-  const db = openDb(join(options.dataDir, 'alinea.db'))
+  const db = openDb(join(options.dataDir, 'facteur.db'))
   const index = new SearchIndex(db)
   const pages = new PageStore(db, (id) => index.put(id), now)
   const auth = new Auth(db, now)
@@ -267,7 +267,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   app.get('/api/export', async (_request, reply) => {
     const day = new Date(now()).toISOString().slice(0, 10)
-    return reply.type('application/zip').header('content-disposition', `attachment; filename="alinea-${day}.zip"`).send(exportAll({ pages, files }))
+    return reply.type('application/zip').header('content-disposition', `attachment; filename="facteur-${day}.zip"`).send(exportAll({ pages, files }))
   })
 
   let importing = false
@@ -275,7 +275,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (!request.body) return reply.code(400).send({ error: 'Aucun fichier reçu' })
     if (importing) return reply.code(409).send({ error: 'Un import est déjà en cours' })
     importing = true
-    const temp = mkdtempSync(join(tmpdir(), 'alinea-upload-'))
+    const temp = mkdtempSync(join(tmpdir(), 'facteur-upload-'))
     try {
       const path = join(temp, 'import.zip')
       await pipeline(request.body, limitTo(MAX_IMPORT), createWriteStream(path))

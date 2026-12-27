@@ -43,7 +43,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         canvas.fillRect(0, 0, 1, 1)
         return canvas.getImageData(0, 0, 1, 1).data[3]!
       })
-      expect(alpha).toBeLessThan(230)
+      expect(alpha).toBeLessThan(80)
       for (const zone of ['.home', '.content']) expect(await lowestContrast(page, zone, '--ink-soft'), zone).toBeGreaterThanOrEqual(4.5)
       await page.getByRole('button', { name: 'Actions de la page' }).click()
       expect(await lowestContrast(page, '.menu-list', '--ink'), 'menu').toBeGreaterThanOrEqual(4.5)

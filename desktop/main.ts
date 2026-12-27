@@ -7,14 +7,14 @@ import { connectTerminal } from './terminal.ts'
 
 const TITLE_BAR = 44
 
-app.setName('Alinea')
+app.setName('Le Facteur')
 // Pour les tests : des données à part, jamais celles de la personne.
-if (process.env.ALINEA_HOME) app.setPath('userData', process.env.ALINEA_HOME)
+if (process.env.FACTEUR_HOME) app.setPath('userData', process.env.FACTEUR_HOME)
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
 
 let window: BrowserWindow | null = null
 
-const symbolColor = () => nativeTheme.shouldUseDarkColors ? '#efebe4' : '#22201d'
+const symbolColor = () => nativeTheme.shouldUseDarkColors ? '#eef2ff' : '#0f1530'
 
 /** Un lien vers l'extérieur s'ouvre dans le navigateur habituel, jamais dans l'application. */
 function openOutside(url: string): void {
@@ -24,7 +24,7 @@ function openOutside(url: string): void {
 function openWindow(): void {
   const created = new BrowserWindow({
     width: 1280, height: 840, minWidth: 380, minHeight: 480, show: false,
-    title: 'Alinéa',
+    title: 'Le Facteur',
     icon: join(import.meta.dirname, '../desktop/assets/icon.png'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: symbolColor(), height: TITLE_BAR },
@@ -79,7 +79,7 @@ if (app.requestSingleInstanceLock()) {
     window?.focus()
   })
   start().catch((error: unknown) => {
-    dialog.showErrorBox('Alinéa ne peut pas démarrer', error instanceof Error ? error.message : String(error))
+    dialog.showErrorBox('Le Facteur ne peut pas démarrer', error instanceof Error ? error.message : String(error))
     app.exit(1)
   })
 } else app.quit()

@@ -32,7 +32,7 @@ const VOWELS = ['a', 'e', 'i', 'o', 'u', 'é', 'è', 'ou', 'an', 'on', 'in', 'ea
 const ENDS = ['', '', '', 'r', 's', 't', 'l', 'x', 'c']
 const makeWord = (): string => Array.from({ length: 2 + Math.floor(random() * 3) }, () => pick(ONSETS) + pick(VOWELS) + pick(ENDS)).join('')
 
-const dir = mkdtempSync(join(tmpdir(), 'alinea-bench-'))
+const dir = mkdtempSync(join(tmpdir(), 'facteur-bench-'))
 const db = openDb(join(dir, 'bench.db'))
 try {
   const started = performance.now()

@@ -19,7 +19,7 @@ export const test = base.extend<{ wiki: Wiki; signedIn: Wiki }>({
   // Playwright exige la forme déstructurée, même vide.
   // oxlint-disable-next-line no-empty-pattern
   wiki: async ({}, use) => {
-    const root = mkdtempSync(join(tmpdir(), 'alinea-e2e-'))
+    const root = mkdtempSync(join(tmpdir(), 'facteur-e2e-'))
     const dataDir = join(root, 'data')
     const app = await buildApp({ dataDir, webDir: resolve('dist') })
     await app.listen({ host: '127.0.0.1', port: 0 })

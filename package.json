@@ -1,5 +1,5 @@
 {
-  "name": "alinea",
+  "name": "le-facteur",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -56,7 +56,7 @@
     "yazl": "^3.3.1"
   },
   "main": "dist-desktop/main.js",
-  "productName": "Alinea",
+  "productName": "Le Facteur",
   "description": "Wiki personnel avec recherche à la lettre près",
-  "author": "Alinéa"
+  "author": "Le Facteur"
 }

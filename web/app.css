@@ -39,7 +39,7 @@ a { color: inherit; }
 }
 .home-head .brand { flex: 1; }
 .brand { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--target); font-weight: 650; text-decoration: none; }
-.brand span { color: var(--accent); font-size: var(--size-lead); }
+.brand svg { color: var(--accent); font-size: var(--size-lead); }
 .home-scroll { flex: 1; overflow-y: auto; padding: 0 var(--s2) var(--s4); }
 .home-bar {
   display: flex; gap: var(--s2);

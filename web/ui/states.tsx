@@ -1,3 +1,4 @@
+import { Mail } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { errorMessage } from '../api.ts'
 import { Button } from './controls.tsx'
@@ -5,7 +6,7 @@ import { Button } from './controls.tsx'
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="empty">
-      <span className="empty-mark" aria-hidden>¶</span>
+      <Mail className="empty-mark" size={48} strokeWidth={1.5} aria-hidden />
       <h2>{title}</h2>
       {children}
     </div>

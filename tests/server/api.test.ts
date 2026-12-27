@@ -11,7 +11,7 @@ const PASSWORD = 'phrase de passe test'
 const HOST = 'localhost:4310'
 
 async function setup(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'alinea-test-'))
+  const dir = mkdtempSync(join(tmpdir(), 'facteur-test-'))
   const clock = { now: 1_700_000_000_000 }
   const logs: string[] = []
   const logStream = new Writable({ write(chunk, _enc, done) { logs.push(String(chunk)); done() } })

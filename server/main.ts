@@ -4,10 +4,10 @@ import { startMaintenance } from './maintenance.ts'
 
 const HOST = '127.0.0.1'
 
-const port = Number(process.env.ALINEA_PORT ?? 4310)
-const dataDir = resolve(process.env.ALINEA_DATA ?? 'data')
+const port = Number(process.env.FACTEUR_PORT ?? 4310)
+const dataDir = resolve(process.env.FACTEUR_DATA ?? 'data')
 
-const backupDir = process.env.ALINEA_BACKUP ? resolve(process.env.ALINEA_BACKUP) : undefined
+const backupDir = process.env.FACTEUR_BACKUP ? resolve(process.env.FACTEUR_BACKUP) : undefined
 
 const app = await buildApp({ dataDir, backupDir, webDir: resolve(import.meta.dirname, '../dist'), logStream: process.stdout })
 

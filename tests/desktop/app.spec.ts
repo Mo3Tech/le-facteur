@@ -7,16 +7,16 @@ import type { ElectronApplication, Page } from '@playwright/test'
 type Desktop = { app: ElectronApplication; window: Page; folder: string }
 
 const launch = async (folder: string) => {
-  // ALINEA_EXE vise l'application installable; sinon le code compilé tourne dans Electron.
-  const executablePath = process.env.ALINEA_EXE
-  const app = await _electron.launch({ executablePath, args: executablePath ? [] : ['.'], env: { ...process.env as Record<string, string>, ALINEA_HOME: folder } })
+  // FACTEUR_EXE vise l'application installable; sinon le code compilé tourne dans Electron.
+  const executablePath = process.env.FACTEUR_EXE
+  const app = await _electron.launch({ executablePath, args: executablePath ? [] : ['.'], env: { ...process.env as Record<string, string>, FACTEUR_HOME: folder } })
   return { app, window: await app.firstWindow() }
 }
 
 const test = base.extend<{ desktop: Desktop }>({
   // oxlint-disable-next-line no-empty-pattern
   desktop: async ({}, use) => {
-    const folder = mkdtempSync(join(tmpdir(), 'alinea-desktop-'))
+    const folder = mkdtempSync(join(tmpdir(), 'facteur-desktop-'))
     const opened = await launch(folder)
     await use({ ...opened, folder })
     await opened.app.close().catch(() => {})
@@ -53,7 +53,7 @@ test('la page ne peut ni atteindre Node ni quitter l’application', async ({ de
   })
   await window.evaluate(() => { self.open('https://exemple.ca/'); self.open('file:///C:/Windows/System32/calc.exe'); self.location.href = 'https://exemple.ca/deux' })
   await window.waitForTimeout(500)
-  expect(window.url()).toMatch(/^app:\/\/alinea\//)
+  expect(window.url()).toMatch(/^app:\/\/facteur\//)
   expect(app.windows()).toHaveLength(1)
   expect(await app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened)).toEqual(['https://exemple.ca/', 'https://exemple.ca/deux'])
 })

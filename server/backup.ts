@@ -5,7 +5,7 @@ import type { BackupStatus } from '../shared/types.ts'
 import { checkDatabase } from './db.ts'
 import type { Db } from './db.ts'
 
-const COPY_NAME = /^alinea-(\d{4}-\d{2}-\d{2})\.db$/
+const COPY_NAME = /^facteur-(\d{4}-\d{2}-\d{2})\.db$/
 const PARTIAL = '.partiel'
 
 type Options = { db: Db; dataDir: string; target: string; keep: number; now: () => number }
@@ -62,7 +62,7 @@ export class Backups {
   async #copy(): Promise<string> {
     const { db, dataDir, target, keep, now } = this.#options
     await mkdir(target, { recursive: true })
-    const file = join(target, `alinea-${localDay(now())}.db`)
+    const file = join(target, `facteur-${localDay(now())}.db`)
     const partial = file + PARTIAL
     await rm(partial, { force: true })
     // La base d'abord : toutes les images qu'elle cite existent déjà sur le disque.
@@ -70,7 +70,7 @@ export class Backups {
     checkDatabase(partial)
     await copyMissing(join(dataDir, 'files'), join(target, 'files'))
     await rename(partial, file)
-    for (const day of this.#days().slice(0, -keep)) await rm(join(target, `alinea-${day}.db`))
+    for (const day of this.#days().slice(0, -keep)) await rm(join(target, `facteur-${day}.db`))
     return file
   }
 
@@ -92,7 +92,7 @@ export async function restoreBackup(file: string, dataDir: string): Promise<stri
   const stamp = new Date().toISOString().replace(/[:.]/g, '-')
   const incoming = `${dataDir}-restauration-${stamp}`
   await mkdir(incoming, { recursive: true })
-  await copyFile(file, join(incoming, 'alinea.db'))
+  await copyFile(file, join(incoming, 'facteur.db'))
   await copyMissing(join(dirname(file), 'files'), join(incoming, 'files'))
 
   const previous = existsSync(dataDir) ? `${dataDir}-avant-${stamp}` : null

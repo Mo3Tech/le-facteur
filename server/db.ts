@@ -60,7 +60,7 @@ export class Db {
 
   #migrate(): void {
     const version = this.get<{ user_version: number }>('PRAGMA user_version')!.user_version
-    if (version > MIGRATIONS.length) throw new Error('Base créée par une version plus récente d’Alinéa')
+    if (version > MIGRATIONS.length) throw new Error('Base créée par une version plus récente du Facteur')
     for (let i = version; i < MIGRATIONS.length; i++) {
       this.tx(() => this.raw.exec(`${MIGRATIONS[i]}; PRAGMA user_version = ${i + 1};`))
     }
@@ -117,7 +117,7 @@ export class Db {
   }
 }
 
-/** Lance une erreur si le fichier n'est pas une base d'Alinéa intacte. */
+/** Lance une erreur si le fichier n'est pas une base du Facteur intacte. */
 export function checkDatabase(path: string): void {
   const db = new DatabaseSync(path, { readOnly: true })
   try {

@@ -1,4 +1,4 @@
-# Alinéa
+# Le Facteur
 
 Wiki personnel pour Windows : pages imbriquées, éditeur à blocs, recherche à la lettre près et terminal PowerShell intégré. Tout reste sur le PC; l'application n'ouvre aucun port réseau.
 
@@ -6,8 +6,8 @@ Wiki personnel pour Windows : pages imbriquées, éditeur à blocs, recherche à
 
 | Fichier (dossier `release/`) | Usage |
 |---|---|
-| `Alinea-Installation-0.1.0.exe` | Installe l'application pour votre compte, avec raccourcis |
-| `Alinea-Portable-0.1.0.exe` | Se lance sans installation; démarrage plus lent |
+| `Le-Facteur-Installation-0.1.0.exe` | Installe l'application pour votre compte, avec raccourcis |
+| `Le-Facteur-Portable-0.1.0.exe` | Se lance sans installation; démarrage plus lent |
 
 Les fichiers ne sont pas signés : Windows SmartScreen peut afficher un avertissement au premier lancement.
 
@@ -26,14 +26,14 @@ Le terminal lance PowerShell 7 s'il est présent, sinon Windows PowerShell, avec
 
 ## Données et sauvegardes
 
-Tout est dans `%APPDATA%\Alinea` : `data` (base et images) et `sauvegardes` (une copie par jour, 14 gardées). Désinstaller l'application ne supprime pas ce dossier. Ces sauvegardes sont sur le même disque : copiez-les ailleurs pour survivre à une panne.
+Tout est dans `%APPDATA%\Le Facteur` : `data` (base et images) et `sauvegardes` (une copie par jour, 14 gardées). Désinstaller l'application ne supprime pas ce dossier. Ces sauvegardes sont sur le même disque : copiez-les ailleurs pour survivre à une panne.
 
 Les données ne sont pas chiffrées par l'application : elles sont protégées par votre session Windows (et BitLocker, s'il est actif).
 
-**Restaurer**, Alinéa fermé, depuis le dossier du projet :
+**Restaurer**, Le Facteur fermé, depuis le dossier du projet :
 
 ```powershell
-$env:ALINEA_DATA = "$env:APPDATA\Alinea\data"; node scripts/restore.ts "$env:APPDATA\Alinea\sauvegardes\alinea-AAAA-MM-JJ.db"
+$env:FACTEUR_DATA = "$env:APPDATA\Le Facteur\data"; node scripts/restore.ts "$env:APPDATA\Le Facteur\sauvegardes\facteur-AAAA-MM-JJ.db"
 ```
 
 Les données remplacées sont gardées dans un dossier voisin.

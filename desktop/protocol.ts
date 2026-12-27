@@ -2,12 +2,12 @@ import { Readable } from 'node:stream'
 import type { ReadableStream } from 'node:stream/web'
 import type { FastifyInstance, InjectOptions } from 'fastify'
 
-export const ORIGIN = 'app://alinea'
+export const ORIGIN = 'app://facteur'
 
 /** Fait répondre le serveur directement, sans ouvrir de port sur le PC. */
 export async function respond(app: FastifyInstance, request: Request): Promise<Response> {
   const url = new URL(request.url)
-  if (url.host !== 'alinea') return new Response(null, { status: 404 })
+  if (url.host !== 'facteur') return new Response(null, { status: 404 })
   const answer = await app.inject({
     method: request.method as InjectOptions['method'],
     url: url.pathname + url.search,

@@ -17,4 +17,4 @@ const bridge: DesktopBridge = {
     onExit: (run) => listen('terminal:exit', () => run()),
   },
 }
-contextBridge.exposeInMainWorld('alinea', bridge)
+contextBridge.exposeInMainWorld('facteur', bridge)

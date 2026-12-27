@@ -47,7 +47,7 @@ function list(zip: yauzl.ZipFile): Promise<ArchiveFile[]> {
 
 /** Contenu d'un ZIP, y compris celui des ZIP qu'il contient (Notion découpe ainsi ses gros exports). */
 export async function withArchive<T>(path: string, limits: Limits, work: (files: ArchiveFile[]) => Promise<T>): Promise<T> {
-  const temp = mkdtempSync(join(tmpdir(), 'alinea-import-'))
+  const temp = mkdtempSync(join(tmpdir(), 'facteur-import-'))
   const opened: yauzl.ZipFile[] = []
   const files: ArchiveFile[] = []
   let bytes = 0

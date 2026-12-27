@@ -1,3 +1,4 @@
+import { Mail } from 'lucide-react'
 import { useState } from 'react'
 import type { SubmitEvent } from 'react'
 import type { Session } from '../../shared/types.ts'
@@ -28,8 +29,8 @@ export function Login({ session, onDone }: { session: Session; onDone: () => voi
 
   return (
     <main className="login">
-      <span className="empty-mark" aria-hidden>¶</span>
-      <h1>Alinéa</h1>
+      <Mail className="empty-mark" size={48} strokeWidth={1.5} aria-hidden />
+      <h1>Le Facteur</h1>
       {creating && !session.canSetup ? (
         <p>Ce wiki n’a pas encore de mot de passe. Ouvrez-le d’abord sur le PC pour le créer.</p>
       ) : (

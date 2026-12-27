@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-const CHANGE = 'alinea:navigation'
+const CHANGE = 'facteur:navigation'
 
 function subscribe(notify: () => void): () => void {
   window.addEventListener('popstate', notify)

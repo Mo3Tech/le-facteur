@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildApp } from '../../server/app.ts'
 
-const root = mkdtempSync(join(tmpdir(), 'alinea-transfer-api-'))
+const root = mkdtempSync(join(tmpdir(), 'facteur-transfer-api-'))
 after(() => rmSync(root, { recursive: true, force: true }))
 const HEADERS = { host: 'localhost:4310', origin: 'http://localhost:4310' }
 
@@ -21,7 +21,7 @@ test('export téléchargé puis réimporté par les routes; session exigée; fic
 
   const zip = await app.inject({ url: '/api/export', headers })
   assert.equal(zip.headers['content-type'], 'application/zip')
-  assert.match(String(zip.headers['content-disposition']), /^attachment; filename="alinea-\d{4}-\d\d-\d\d\.zip"$/)
+  assert.match(String(zip.headers['content-disposition']), /^attachment; filename="facteur-\d{4}-\d\d-\d\d\.zip"$/)
 
   const send = (payload: Buffer) => app.inject({ method: 'POST', url: '/api/import', headers: { ...headers, 'content-type': 'application/zip' }, payload })
   const [first, second] = await Promise.all([send(zip.rawPayload), send(zip.rawPayload)])

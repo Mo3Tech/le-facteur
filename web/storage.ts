@@ -2,7 +2,7 @@ export type Stored<T> = { get: () => T; set: (value: T) => void }
 
 /** Préférence gardée sur l'appareil. Un stockage plein ou bloqué ne doit jamais empêcher d'utiliser l'app. */
 export function stored<T>(key: string, fallback: T): Stored<T> {
-  const name = `alinea:${key}`
+  const name = `facteur:${key}`
   return {
     get() {
       try {

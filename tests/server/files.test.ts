@@ -11,7 +11,7 @@ const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(
 const WEBP = Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1'), Buffer.alloc(20)])
 
 async function setup(t: TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'alinea-test-'))
+  const dir = mkdtempSync(join(tmpdir(), 'facteur-test-'))
   const app = await buildApp({ dataDir: dir })
   t.after(async () => { await app.close(); rmSync(dir, { recursive: true, force: true }) })
   const headers = { host: 'localhost', origin: 'http://localhost' }
@@ -52,7 +52,7 @@ test('une image exige une session; un chemin piégé ou absent donne 404', async
   const s = await setup(t)
   const { url } = (await s.upload(PNG)).json()
   assert.equal((await s.get(url, false)).statusCode, 401)
-  for (const id of ['..%2Falinea.db', '..%5Calinea.db', 'alinea.db', '00000000-0000-4000-8000-000000000000.png', 'CON']) {
+  for (const id of ['..%2Ffacteur.db', '..%5Cfacteur.db', 'facteur.db', '00000000-0000-4000-8000-000000000000.png', 'CON']) {
     assert.equal((await s.get(`/api/files/${id}`)).statusCode, 404, id)
   }
 })

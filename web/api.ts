@@ -17,7 +17,7 @@ export class OfflineError extends Error {
   }
 }
 
-export const SESSION_CLOSED = 'alinea:session-closed'
+export const SESSION_CLOSED = 'facteur:session-closed'
 
 async function send<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const isFile = body instanceof Blob

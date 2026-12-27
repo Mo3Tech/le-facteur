@@ -1,5 +1,5 @@
-appId: local.alinea.wiki
-productName: Alinea
+appId: local.facteur.wiki
+productName: Le Facteur
 copyright: Projet personnel
 directories: { output: release, buildResources: desktop/assets }
 files:
@@ -19,11 +19,12 @@ win:
   icon: desktop/assets/icon.png
   target: [{ target: nsis, arch: x64 }, { target: portable, arch: x64 }]
 nsis:
-  artifactName: Alinea-Installation-${version}.exe
+  artifactName: Le-Facteur-Installation-${version}.exe
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   deleteAppDataOnUninstall: false
   installerLanguages: [fr_FR]
   language: 1036
-portable: { artifactName: 'Alinea-Portable-${version}.exe' }
+  shortcutName: Le Facteur
+portable: { artifactName: 'Le-Facteur-Portable-${version}.exe' }

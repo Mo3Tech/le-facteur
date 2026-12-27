@@ -13,7 +13,7 @@ import { PageStore } from '../../server/pages.ts'
 import { exportAll } from '../../server/transfer/export.ts'
 import { ImportError, importZip } from '../../server/transfer/import.ts'
 
-const root = mkdtempSync(join(tmpdir(), 'alinea-transfer-'))
+const root = mkdtempSync(join(tmpdir(), 'facteur-transfer-'))
 after(() => rmSync(root, { recursive: true, force: true }))
 
 const PNG = Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), Buffer.from('contenu')])
