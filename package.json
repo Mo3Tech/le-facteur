@@ -60,5 +60,11 @@
   "productName": "Le Facteur",
   "description": "Wiki personnel pour Windows : éditeur à blocs façon Notion, recherche à la lettre près, onglets fusionnés en direct et terminal PowerShell intégré. Local, sans compte ni port réseau.",
   "author": "Le Facteur",
-  "license": "MIT"
+  "license": "MIT",
+  "overrides": {
+    "tar@^7": "^8.2.2",
+    "semver@~7.7": "^7.8.6",
+    "minimatch@^9": "^11.0.28",
+    "minimatch@^10": "^11.0.28"
+  }
 }
