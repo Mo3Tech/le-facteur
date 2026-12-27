@@ -1,0 +1,90 @@
+import { DatabaseSync } from 'node:sqlite'
+import type { SQLInputValue, StatementSync } from 'node:sqlite'
+
+// Seul module qui connaît node:sqlite : son API n'est pas encore déclarée stable.
+
+const MIGRATIONS = [
+  `CREATE TABLE pages (
+     id TEXT PRIMARY KEY,
+     parent_id TEXT REFERENCES pages(id) ON DELETE SET NULL,
+     title TEXT NOT NULL,
+     icon TEXT,
+     favorite INTEGER NOT NULL DEFAULT 0,
+     position INTEGER NOT NULL,
+     blocks TEXT NOT NULL,
+     revision INTEGER NOT NULL DEFAULT 1,
+     updated_at INTEGER NOT NULL,
+     opened_at INTEGER,
+     trashed_at INTEGER,
+     trash_root TEXT
+   );
+   CREATE INDEX pages_parent ON pages(parent_id, position);
+   CREATE TABLE links (
+     source_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
+     target_id TEXT NOT NULL,
+     PRIMARY KEY (source_id, target_id)
+   ) WITHOUT ROWID;
+   CREATE INDEX links_target ON links(target_id);`,
+]
+
+export class Db {
+  readonly raw: DatabaseSync
+  #statements = new Map<string, StatementSync>()
+  #depth = 0
+
+  constructor(path: string) {
+    this.raw = new DatabaseSync(path)
+    this.raw.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;')
+    this.#migrate()
+  }
+
+  #migrate(): void {
+    const version = this.get<{ user_version: number }>('PRAGMA user_version')!.user_version
+    if (version > MIGRATIONS.length) throw new Error('Base créée par une version plus récente d’Alinéa')
+    for (let i = version; i < MIGRATIONS.length; i++) {
+      this.tx(() => this.raw.exec(`${MIGRATIONS[i]}; PRAGMA user_version = ${i + 1};`))
+    }
+  }
+
+  #prepare(sql: string): StatementSync {
+    let statement = this.#statements.get(sql)
+    if (!statement) this.#statements.set(sql, (statement = this.raw.prepare(sql)))
+    return statement
+  }
+
+  get<T>(sql: string, ...args: SQLInputValue[]): T | undefined {
+    return this.#prepare(sql).get(...args) as T | undefined
+  }
+
+  all<T>(sql: string, ...args: SQLInputValue[]): T[] {
+    return this.#prepare(sql).all(...args) as T[]
+  }
+
+  run(sql: string, ...args: SQLInputValue[]): number {
+    return Number(this.#prepare(sql).run(...args).changes)
+  }
+
+  /** Un appel imbriqué rejoint la transaction en cours : tout réussit ou tout est annulé. */
+  tx<T>(fn: () => T): T {
+    if (this.#depth > 0) return fn()
+    this.raw.exec('BEGIN IMMEDIATE')
+    this.#depth++
+    try {
+      const result = fn()
+      this.raw.exec('COMMIT')
+      return result
+    } catch (error) {
+      this.raw.exec('ROLLBACK')
+      throw error
+    } finally {
+      this.#depth--
+    }
+  }
+
+  close(): void {
+    this.#statements.clear()
+    this.raw.close()
+  }
+}
+
+export const openDb = (path: string): Db => new Db(path)
