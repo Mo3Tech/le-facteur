@@ -12,9 +12,15 @@ function subscribe(notify: () => void): () => void {
 }
 
 export function navigate(to: string, options: { replace?: boolean } = {}): void {
-  if (options.replace) history.replaceState(null, '', to)
-  else history.pushState(null, '', to)
+  if (options.replace) history.replaceState(history.state, '', to)
+  else history.pushState({ inApp: true }, '', to)
   window.dispatchEvent(new Event(CHANGE))
+}
+
+/** Écran précédent du wiki, ou l'accueil si l'app s'est ouverte directement ici. */
+export function goBack(): void {
+  if ((history.state as { inApp?: boolean } | null)?.inApp) history.back()
+  else navigate('/')
 }
 
 export const usePath = (): string => useSyncExternalStore(subscribe, () => location.pathname)

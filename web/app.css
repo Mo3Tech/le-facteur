@@ -146,3 +146,4 @@ a { color: inherit; }
 .move-list { max-height: 40dvh; overflow-y: auto; }
 .pick { width: 100%; border: 0; background: none; text-align: start; }
 @media (hover: hover) { .menu-item:hover, .pick:hover { background: var(--hover); } }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

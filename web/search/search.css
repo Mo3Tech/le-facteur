@@ -1,0 +1,21 @@
+.search { max-width: calc(var(--text-width) + 2 * var(--s4)); margin-inline: auto; padding: 0 var(--s4) var(--s6); }
+.search-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s1); margin-inline: calc(-1 * var(--s2)); padding: calc(var(--s2) + env(safe-area-inset-top)) 0 var(--s2); background: var(--paper); }
+.search-field { flex: 1; display: flex; align-items: center; min-width: 0; padding-inline: var(--s3) var(--s1); border: 1px solid var(--ink-soft); border-radius: var(--radius-pill); background: var(--raised); color: var(--ink-soft); }
+.search-field:focus-within { outline: 2px solid var(--accent); outline-offset: -1px; }
+.search-field > svg { flex: none; }
+.search-field input { flex: 1; min-width: 0; min-height: var(--target); padding: 0 var(--s2); border: 0; outline: 0; background: none; color: var(--ink); }
+.exact { flex: none; min-width: var(--target); min-height: var(--target); border: 0; border-radius: var(--radius-pill); background: none; font-weight: 600; }
+.exact[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+.results { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); padding-top: var(--s2); }
+.results[data-stale='true'] { opacity: 0.7; }
+.result { display: flex; gap: var(--s3); min-height: var(--target); padding: var(--s3) var(--s2); border-radius: var(--radius); text-decoration: none; }
+.result[aria-selected='true'] { background: var(--hover); }
+.result-text { display: grid; min-width: 0; flex: 1; }
+.result-title { font-weight: 600; }
+.result-path { color: var(--ink-soft); font-size: var(--size-small); }
+.result-snippet { overflow-wrap: anywhere; color: var(--ink-soft); }
+.result mark { border-radius: 3px; background: var(--mark); color: var(--mark-ink); }
+.results-title { padding: var(--s4) var(--s2) var(--s2); color: var(--ink-soft); font-size: var(--size-small); }
+.recent-list { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
+.recent-list .button { max-width: 100%; overflow-wrap: anywhere; }
+@media (hover: hover) { .result:hover { background: var(--hover); } }

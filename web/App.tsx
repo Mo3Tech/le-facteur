@@ -4,7 +4,8 @@ import { api, SESSION_CLOSED } from './api.ts'
 import { HomeProvider } from './home/HomeData.tsx'
 import { Home } from './home/Home.tsx'
 import { Login } from './login/Login.tsx'
-import { usePath } from './router.ts'
+import { navigate, usePath } from './router.ts'
+import { SearchView } from './search/SearchView.tsx'
 import { EmptyState, ErrorState, Skeleton } from './ui/states.tsx'
 import { ToastProvider } from './ui/Toast.tsx'
 
@@ -13,13 +14,31 @@ const PageView = lazy(() => import('./editor/PageView.tsx'))
 
 function Screen({ path }: { path: string }) {
   if (path === '/') return <EmptyState title="Choisissez une page"><p>Ou appuyez sur Ctrl K pour chercher.</p></EmptyState>
+  if (path === '/search') return <SearchView />
   const pageId = /^\/p\/([^/]+)$/.exec(path)?.[1]
   if (pageId) return <Suspense fallback={<Skeleton />}><PageView key={pageId} id={pageId} /></Suspense>
   return <EmptyState title="Page introuvable" />
 }
 
+function useSearchShortcut() {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
+      // Avec du texte sélectionné, l'éditeur utilise ce raccourci pour créer un lien.
+      const inEditor = (event.target as Element).closest?.('.bn-editor') && !getSelection()?.isCollapsed
+      if (inEditor || document.querySelector('dialog[open]')) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (location.pathname !== '/search') navigate('/search')
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [])
+}
+
 function Wiki() {
   const path = usePath()
+  useSearchShortcut()
   return (
     <ToastProvider>
       <HomeProvider>
