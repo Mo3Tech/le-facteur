@@ -9,13 +9,14 @@ import cookie from '@fastify/cookie'
 import fastifyStatic from '@fastify/static'
 import Fastify from 'fastify'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
-import type { HomeData, PageMeta, PagePatch, PageView, Session } from '../shared/types.ts'
+import type { HomeData, PageMeta, PageView, Session } from '../shared/types.ts'
 import { AlreadyConfiguredError, Auth, MIN_PASSWORD_LENGTH, SESSION_MS, TooManyAttemptsError, WrongPasswordError } from './auth.ts'
 import { Backups } from './backup.ts'
 import { openDb } from './db.ts'
 import type { Db } from './db.ts'
+import { Documents, InvalidUpdateError, ReplacedError } from './documents.ts'
 import { FileStore, MAX_FILE_BYTES, UnsupportedFileError } from './files.ts'
-import { ConflictError, CycleError, NotFoundError, PageStore } from './pages.ts'
+import { CycleError, NotFoundError, PageStore } from './pages.ts'
 import { SearchIndex } from './search/index.ts'
 import { exportAll } from './transfer/export.ts'
 import { ImportError, importZip } from './transfer/import.ts'
@@ -70,7 +71,7 @@ function isSameOrigin(request: FastifyRequest): boolean {
 const password = { type: 'string', minLength: 1, maxLength: 1024 }
 const newPassword = { ...password, minLength: MIN_PASSWORD_LENGTH }
 const title = { type: 'string', maxLength: 2000 }
-const icon = { type: ['string', 'null'], maxLength: 32 }
+const base64 = { type: 'string', pattern: '^[A-Za-z0-9+/]*={0,2}$' }
 const blocks = {
   type: 'array',
   items: { type: 'object', required: ['id', 'type'], properties: { id: { type: 'string' }, type: { type: 'string' } } },
@@ -92,7 +93,8 @@ const body = (properties: Record<string, object>, required: string[] = []) => ({
 })
 
 function toResponse(error: unknown): { status: number; body: Record<string, unknown> } | null {
-  if (error instanceof ConflictError) return { status: 409, body: { error: error.message, current: error.current } }
+  if (error instanceof ReplacedError) return { status: 409, body: { error: error.message } }
+  if (error instanceof InvalidUpdateError) return { status: 400, body: { error: error.message } }
   if (error instanceof NotFoundError) return { status: 404, body: { error: 'Page introuvable' } }
   if (error instanceof UnsupportedFileError) return { status: 415, body: { error: error.message } }
   if (error instanceof ImportError) return { status: 400, body: { error: error.message } }
@@ -111,6 +113,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const db = openDb(join(options.dataDir, 'facteur.db'))
   const index = new SearchIndex(db)
   const pages = new PageStore(db, (id) => index.put(id), now)
+  const documents = new Documents(db, pages)
   const auth = new Auth(db, now)
   const files = new FileStore(options.dataDir)
   const target = options.backupDir ?? join(dirname(options.dataDir), 'sauvegardes')
@@ -222,15 +225,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.post<{ Body: { parentId?: string; title?: string; icon?: string } }>('/api/pages', body({ parentId: { type: 'string' }, title, icon: { type: 'string', maxLength: 32 }, blocks }), async (request) => pages.create(request.body))
 
   app.get<{ Params: { id: string } }>('/api/pages/:id', async (request): Promise<PageView> => {
-    const page = pages.get(request.params.id)
-    if (!page) throw new NotFoundError()
+    const { state, epoch } = await documents.get(request.params.id)
+    const page = pages.require(request.params.id)
     pages.markOpened(page.id)
-    return { ...page, path: pages.path(page.id), backlinks: pages.backlinks(page.id) }
+    return { ...page, doc: Buffer.from(state).toString('base64'), epoch, path: pages.path(page.id), backlinks: pages.backlinks(page.id) }
   })
 
-  app.patch<{ Params: { id: string }; Body: PagePatch & { revision: number } }>('/api/pages/:id', body({ revision: { type: 'integer' }, title, icon, favorite: { type: 'boolean' }, blocks }, ['revision']), async (request) => {
-    const { revision, ...patch } = request.body
-    return pages.update(request.params.id, revision, patch)
+  app.post<{ Params: { id: string }; Body: { epoch: string; update: string; vector: string } }>('/api/pages/:id/sync', body({ epoch: { type: 'string' }, update: base64, vector: base64 }, ['epoch', 'update', 'vector']), async (request) => {
+    const { epoch, update, vector } = request.body
+    return documents.sync(request.params.id, epoch, Buffer.from(update, 'base64'), Buffer.from(vector, 'base64'))
   })
 
   app.delete<{ Params: { id: string } }>('/api/pages/:id', async (request) => ({ trashed: pages.trash(request.params.id) }))

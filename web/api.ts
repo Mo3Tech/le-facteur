@@ -1,9 +1,9 @@
-import type { BackupStatus, Block, HomeData, ImportReport, Page, PageMeta, PagePatch, PageView, SearchResult, Session } from '../shared/types.ts'
+import type { BackupStatus, Block, HomeData, ImportReport, Page, PageMeta, PageView, SearchResult, Session, SyncReply } from '../shared/types.ts'
 
 export class ApiError extends Error {
   readonly status: number
-  readonly body: { error?: string; current?: Page }
-  constructor(status: number, body: { error?: string; current?: Page }) {
+  readonly body: { error?: string }
+  constructor(status: number, body: { error?: string }) {
     super(body.error ?? 'Erreur interne')
     this.status = status
     this.body = body
@@ -36,7 +36,7 @@ async function send<T>(method: string, path: string, body?: unknown, signal?: Ab
   const data: unknown = await response.json().catch(() => ({}))
   if (response.ok) return data as T
   if (response.status === 401 && path !== '/login') window.dispatchEvent(new Event(SESSION_CLOSED))
-  throw new ApiError(response.status, data as { error?: string; current?: Page })
+  throw new ApiError(response.status, data as { error?: string })
 }
 
 const page = (id: string): string => `/pages/${encodeURIComponent(id)}`
@@ -50,7 +50,7 @@ export const api = {
   home: () => send<HomeData>('GET', '/home'),
   getPage: (id: string, signal?: AbortSignal) => send<PageView>('GET', page(id), undefined, signal),
   createPage: (input: { parentId?: string; title?: string; icon?: string; blocks?: Block[] }) => send<Page>('POST', '/pages', input),
-  updatePage: (id: string, revision: number, patch: PagePatch) => send<Page>('PATCH', page(id), { revision, ...patch }),
+  syncPage: (id: string, changes: { epoch: string; update: string; vector: string }) => send<SyncReply>('POST', `${page(id)}/sync`, changes),
   movePage: (id: string, parentId: string | null, position: number) => send('POST', `${page(id)}/move`, { parentId, position }),
   trashPage: (id: string) => send<{ trashed: string[] }>('DELETE', page(id)),
   restorePage: (id: string) => send('POST', `${page(id)}/restore`),

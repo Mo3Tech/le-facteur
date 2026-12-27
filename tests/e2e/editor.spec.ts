@@ -47,7 +47,7 @@ test('« @ » crée un lien, qui suit un renommage et mène à la page', async (
   await saved(page)
   expect(wiki.pages.backlinks(target.id).map((p) => p.id)).toEqual([id])
 
-  wiki.pages.update(target.id, 1, { title: 'Réseau du bureau' })
+  wiki.pages.update(target.id, { title: 'Réseau du bureau' })
   await page.reload()
   await body(page).getByRole('link', { name: 'Réseau du bureau' }).click()
   await expect(page).toHaveURL(`${wiki.url}/p/${target.id}`)
@@ -62,14 +62,14 @@ test('un lien vers une page supprimée le dit', async ({ signedIn: wiki, page })
   await expect(body(page).getByText('Page supprimée')).toBeVisible()
 })
 
-test('réseau coupé, onglet fermé, réouverture : le texte est proposé', async ({ signedIn: wiki, page, context }) => {
+test('réseau coupé, onglet fermé, réouverture : le texte revient seul', async ({ signedIn: wiki, page, context }) => {
   const { id } = wiki.pages.create({ title: 'Notes', blocks: [para('a', 'Début')] })
   await page.goto(`${wiki.url}/p/${id}`)
   await expect(body(page)).toContainText('Début')
-  await context.route('**/api/pages/*', (route) => route.request().method() === 'PATCH' ? route.abort() : route.continue())
+  await context.route('**/api/pages/*/sync', (route) => route.abort())
   // L'envoi fait à la fermeture de l'onglet échappe à l'interception de Playwright : le serveur doit aussi refuser.
-  const update = wiki.pages.update
-  wiki.pages.update = () => { throw new Error('coupure') }
+  const derive = wiki.pages.derive
+  wiki.pages.derive = () => { throw new Error('coupure') }
   await body(page).getByText('Début').click()
   await page.keyboard.press('End')
   await page.keyboard.type(' et suite')
@@ -77,84 +77,37 @@ test('réseau coupé, onglet fermé, réouverture : le texte est proposé', asyn
   await page.close()
   expect(wiki.pages.get(id)?.revision).toBe(1)
 
-  await context.unroute('**/api/pages/*')
+  await context.unroute('**/api/pages/*/sync')
+  wiki.pages.derive = derive
   const again = await context.newPage()
   await again.goto(`${wiki.url}/p/${id}`)
-  const resume = again.getByRole('button', { name: 'Reprendre ce texte' })
-  await expect(resume).toBeVisible()
-  wiki.pages.update = update
-  await resume.click()
   await expect(body(again)).toContainText('Début et suite')
+  await expect.poll(() => JSON.stringify(wiki.pages.get(id)?.blocks)).toContain('Début et suite')
   await saved(again)
-  expect(JSON.stringify(wiki.pages.get(id)?.blocks)).toContain('Début et suite')
 })
 
-for (const reopen of [false, true]) {
-  test(`réponse perdue après l’enregistrement, ${reopen ? 'puis réouverture' : 'puis nouvelle tentative'} : ni conflit ni brouillon`, async ({ signedIn: wiki, page, context }) => {
+for (const next of ['nouvelle tentative', 'réouverture', 'suite de la frappe'] as const) {
+  test(`réponse perdue après l’enregistrement, puis ${next} : le texte n’est ni perdu ni doublé`, async ({ signedIn: wiki, page, context }) => {
     const { id } = wiki.pages.create({ title: 'Notes', blocks: [para('a', 'Début')] })
     await page.goto(`${wiki.url}/p/${id}`)
     let lost = false
-    await context.route('**/api/pages/*', async (route) => {
-      if (route.request().method() !== 'PATCH' || lost) return route.continue()
+    await context.route('**/api/pages/*/sync', async (route) => {
+      if (lost) return route.continue()
       lost = true
       await route.fetch()
       return route.abort()
     })
     await body(page).getByText('Début').click()
     await page.keyboard.press('End')
-    await page.keyboard.type(' et suite')
+    await page.keyboard.type(' et')
     await expect(page.getByText('Non enregistré')).toBeVisible()
     expect(wiki.pages.get(id)?.revision).toBe(2)
-    if (reopen) await page.reload()
+    if (next === 'réouverture') await page.reload()
+    if (next === 'suite de la frappe') await page.keyboard.type(' suite')
     await expect(page.getByText('Enregistré', { exact: true })).toBeVisible({ timeout: 12_000 })
-    await expect(body(page)).toContainText('Début et suite')
-    await expect(page.getByRole('dialog')).toBeHidden()
-    expect(wiki.pages.get(id)?.revision).toBe(2)
-  })
-}
-
-test('réponse perdue, puis frappe : la suite s’enregistre sans conflit', async ({ signedIn: wiki, page, context }) => {
-  const { id } = wiki.pages.create({ title: 'Notes', blocks: [para('a', 'Début')] })
-  await page.goto(`${wiki.url}/p/${id}`)
-  let lost = false
-  await context.route('**/api/pages/*', async (route) => {
-    if (route.request().method() !== 'PATCH' || lost) return route.continue()
-    lost = true
-    await route.fetch()
-    return route.abort()
-  })
-  await body(page).getByText('Début').click()
-  await page.keyboard.press('End')
-  await page.keyboard.type(' et')
-  await expect(page.getByText('Non enregistré')).toBeVisible()
-  await page.keyboard.type(' suite')
-  await expect(page.getByText('Enregistré', { exact: true })).toBeVisible({ timeout: 12_000 })
-  await expect(page.getByRole('dialog')).toBeHidden()
-  expect(JSON.stringify(wiki.pages.get(id)?.blocks)).toContain('Début et suite')
-})
-
-for (const { choice, kept, copied } of [
-  { choice: 'Garder ma version', kept: 'texte local', copied: 'texte distant' },
-  { choice: 'Garder l’autre version', kept: 'texte distant', copied: 'texte local' },
-]) {
-  test(`conflit, « ${choice} » : l’autre texte devient une nouvelle page`, async ({ signedIn: wiki, page }) => {
-    const { id } = wiki.pages.create({ title: 'Notes', blocks: [para('a', 'commun')] })
-    await page.goto(`${wiki.url}/p/${id}`)
-    await expect(body(page)).toContainText('commun')
-    wiki.pages.update(id, 1, { blocks: [para('a', 'texte distant')] })
-    await body(page).getByText('commun').click()
-    await page.keyboard.press('End')
-    await page.keyboard.type(' texte local')
-    const dialog = page.getByRole('dialog', { name: 'Cette page a été modifiée ailleurs' })
-    await expect(dialog).toContainText('texte distant')
-    await expect(dialog).toContainText('commun texte local')
-    await dialog.getByRole('button', { name: choice }).click()
-    await expect(dialog).toBeHidden()
-    await expect(body(page)).toContainText(kept)
-    await expect.poll(() => JSON.stringify(wiki.pages.get(id)?.blocks)).toContain(kept)
-    const copy = wiki.pages.tree().find((p) => p.id !== id)!
-    expect(copy.title).toBe('Notes (autre version)')
-    expect(JSON.stringify(wiki.pages.get(copy.id)?.blocks)).toContain(copied)
+    const text = next === 'suite de la frappe' ? 'Début et suite' : 'Début et'
+    await expect(body(page).getByText(text, { exact: true })).toBeVisible()
+    await expect.poll(() => JSON.stringify(wiki.pages.get(id)?.blocks)).toContain(`"${text}"`)
   })
 }
 
@@ -225,7 +178,6 @@ test('quitter la page aussitôt après la frappe n’en perd rien', async ({ sig
   await page.getByRole('button', { name: 'Retour' }).click()
   await page.getByRole('region', { name: 'Pages' }).getByRole('link', { name: 'Notes du soir' }).click()
   await expect(title(page)).toHaveValue('Notes du soir')
-  await expect(page.getByRole('button', { name: 'Reprendre ce texte' })).toBeHidden()
   expect(wiki.pages.get(id)?.title).toBe('Notes du soir')
 })
 

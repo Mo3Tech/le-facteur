@@ -6,13 +6,6 @@ import type { Db } from './db.ts'
 
 export class NotFoundError extends Error {}
 export class CycleError extends Error {}
-export class ConflictError extends Error {
-  readonly current: Page
-  constructor(current: Page) {
-    super('La page a été modifiée ailleurs')
-    this.current = current
-  }
-}
 
 type MetaRow = {
   id: string; parent_id: string | null; title: string; icon: string | null
@@ -42,7 +35,7 @@ export class PageStore {
   create(input: { id?: string; parentId?: string; title?: string; icon?: string; blocks?: Block[] }): Page {
     return this.#db.tx(() => {
       const parentId = input.parentId ?? null
-      if (parentId) this.#require(parentId)
+      if (parentId) this.require(parentId)
       const id = input.id ?? randomUUID()
       const blocks = input.blocks ?? []
       this.#db.run(
@@ -52,7 +45,7 @@ export class PageStore {
       )
       this.#saveLinks(id, blocks)
       this.#onChange(id)
-      return this.#require(id)
+      return this.require(id)
     })
   }
 
@@ -91,26 +84,33 @@ export class PageStore {
     this.#db.run('UPDATE pages SET opened_at = ? WHERE id = ?', this.#now(), id)
   }
 
-  update(id: string, revision: number, patch: PagePatch): Page {
+  /** Réécrit la page hors de l'éditeur. Son document est refait : les éditeurs ouverts repartent de cette version. */
+  update(id: string, patch: PagePatch): Page {
     return this.#db.tx(() => {
-      const current = this.#require(id)
-      if (current.revision !== revision) throw new ConflictError(current)
-      const next = { ...current, ...patch }
+      this.#db.run('UPDATE pages SET doc = NULL, epoch = NULL WHERE id = ?', id)
+      return this.derive(id, patch)
+    })
+  }
+
+  /** Enregistre ce qui est déduit du document, qui lui ne change pas ici. */
+  derive(id: string, patch: PagePatch): Page {
+    return this.#db.tx(() => {
+      const next = { ...this.require(id), ...patch }
       this.#db.run(
         'UPDATE pages SET title = ?, icon = ?, favorite = ?, blocks = ?, revision = revision + 1, updated_at = ? WHERE id = ?',
         next.title, next.icon, next.favorite ? 1 : 0, JSON.stringify(next.blocks), this.#now(), id,
       )
       if (patch.blocks) this.#saveLinks(id, patch.blocks)
       this.#onChange(id)
-      return this.#require(id)
+      return this.require(id)
     })
   }
 
   move(id: string, parentId: string | null, position: number): void {
     this.#db.tx(() => {
-      this.#require(id)
+      this.require(id)
       if (parentId) {
-        this.#require(parentId)
+        this.require(parentId)
         if (this.#branch(id).includes(parentId)) throw new CycleError('Une page ne peut pas être déplacée dans sa descendance')
       }
       const order = this.#siblings(parentId).filter((sibling) => sibling !== id)
@@ -123,7 +123,7 @@ export class PageStore {
   /** Jette la page et ses sous-pages encore visibles. Renvoie les identifiants touchés. */
   trash(id: string): string[] {
     return this.#db.tx(() => {
-      this.#require(id)
+      this.require(id)
       const branch = this.#branch(id)
       for (const page of branch) {
         this.#db.run('UPDATE pages SET trashed_at = ?, trash_root = ? WHERE id = ?', this.#now(), id, page)
@@ -156,7 +156,7 @@ export class PageStore {
     return this.#db.run('DELETE FROM pages WHERE trashed_at < ?', before)
   }
 
-  #require(id: string): Page {
+  require(id: string): Page {
     const page = this.get(id)
     if (!page) throw new NotFoundError('Page introuvable')
     return page

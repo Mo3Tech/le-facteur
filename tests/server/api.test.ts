@@ -115,17 +115,12 @@ test('origine étrangère ou absente refusée en écriture, hôte inconnu refus�
   }
 })
 
-test('parcours d’une page : créer, modifier, conflit, déplacer, supprimer, restaurer', async (t) => {
+test('parcours d’une page : créer, déplacer, supprimer, restaurer', async (t) => {
   const s = await setup(t)
   await s.signUp()
   const a = (await s.call('POST', '/api/pages', { title: 'Admin' })).body
   const b = (await s.call('POST', '/api/pages', { title: 'VPN', parentId: a.id })).body
-  const updated = await s.call('PATCH', `/api/pages/${b.id}`, { revision: 1, favorite: true, blocks: [{ id: 'x', type: 'paragraph', content: 'tunnel' }] })
-  assert.equal(updated.body.revision, 2)
-  const conflict = await s.call('PATCH', `/api/pages/${b.id}`, { revision: 1, title: 'Perdu' })
-  assert.equal(conflict.status, 409)
-  assert.equal(conflict.body.current.revision, 2)
-
+  s.app.services.pages.update(b.id, { blocks: [{ id: 'x', type: 'paragraph', content: 'tunnel' }] })
   const got = await s.call('GET', `/api/pages/${b.id}`)
   assert.deepEqual(got.body.path.map((p: { title: string }) => p.title), ['Admin'])
   assert.deepEqual(got.body.backlinks, [])
@@ -147,11 +142,17 @@ test('une entrée invalide donne 400 sans détail interne', async (t) => {
   const s = await setup(t)
   await s.signUp()
   const id = (await s.call('POST', '/api/pages', {})).body.id
-  for (const payload of [{}, { revision: 'un' }, { revision: 1, blocks: 'texte' }, { revision: 1, blocks: [{ type: 'p' }] }, { revision: 1, title: 'x'.repeat(2001) }]) {
-    const res = await s.call('PATCH', `/api/pages/${id}`, payload)
-    assert.equal(res.status, 400)
+  const { epoch } = (await s.call('GET', `/api/pages/${id}`)).body
+  const valid = { epoch, update: 'AAA=', vector: 'AA==' }
+  assert.equal((await s.call('POST', `/api/pages/${id}/sync`, valid)).status, 200)
+  for (const payload of [{}, { ...valid, update: 1 }, { ...valid, update: 'é!' }, { ...valid, update: '/////w==' }, { ...valid, vector: '/////w==' }, { ...valid, blocks: [] }]) {
+    const res = await s.call('POST', `/api/pages/${id}/sync`, payload)
+    assert.equal(res.status, 400, JSON.stringify(payload))
     assert.deepEqual(Object.keys(res.body), ['error'])
   }
+  assert.equal((await s.call('POST', `/api/pages/${id}/sync`, { ...valid, epoch: 'autre' })).status, 409)
+  assert.equal((await s.call('POST', '/api/pages/absent/sync', valid)).status, 404)
+  assert.equal((await s.call('POST', '/api/pages', { blocks: [{ type: 'p' }] })).status, 400)
   assert.equal((await s.call('POST', '/api/pages', { parentId: 'absent' })).status, 404)
 })
 

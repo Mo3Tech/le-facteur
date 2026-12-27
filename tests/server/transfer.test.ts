@@ -40,7 +40,7 @@ function onDisk(data: Buffer): string {
   writeFileSync(path, data)
   return path
 }
-const load = async (w: Wiki, entries: Record<string, string | Buffer>, limits = {}) => importZip(w, onDisk(await pack(entries)), limits)
+const load = async (w: Wiki, entries: Record<string, string | Buffer>, limits = {}) => importZip(w, onDisk(await pack(entries)), limits, Date.parse('2026-12-26T12:00:00'))
 
 /** Arbre lisible : titre et enfants, sans la page « Import du… ». */
 function outline(w: Wiki, parentId: string | null = null): unknown[] {
@@ -62,7 +62,7 @@ test('exporter puis importer redonne hiérarchie, titres, texte, images et liens
   from.pages.create({ title: 'notes', parentId: servers.id, blocks: [block('z', 'paragraph', [text('jumelle')])] })
   const deep = from.pages.create({ title: 'CON', parentId: twinA.id })
   from.pages.create({ title: '' })
-  from.pages.update(deep.id, 1, { blocks: [
+  from.pages.update(deep.id, { blocks: [
     block('a', 'paragraph', [text('Voir '), { type: 'pageLink', props: { pageId: servers.id } }, text(' [ici]')]),
     block('b', 'image', undefined, { url: image.url, name: 'schéma' }),
     block('c', 'checkListItem', [text('fait')], { checked: true }),

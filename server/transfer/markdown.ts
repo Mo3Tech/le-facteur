@@ -1,22 +1,15 @@
 import { blockLines } from '../../shared/blocks.ts'
 import type { Block } from '../../shared/types.ts'
+import { loadConverter } from '../converter.ts'
+import type { Converter } from '../converter.ts'
 
 type Node = Record<string, unknown>
 
-async function createConverter() {
-  // Chargé au premier usage : le DOM simulé est lourd et inutile au démarrage.
-  const [{ ServerBlockNoteEditor }, { getDocument }, { schema }] = await Promise.all([
-    import('@blocknote/server-util'), import('@blocknote/server-util/dom'), import('../../shared/schema.ts'),
-  ])
-  return ServerBlockNoteEditor.create({ schema }, getDocument())
-}
-
-let converter: ReturnType<typeof createConverter> | undefined
 let queue: Promise<unknown> = Promise.resolve()
 
 /** Le DOM simulé est partagé : une conversion à la fois. */
-function convert<T>(work: (editor: Awaited<ReturnType<typeof createConverter>>) => Promise<T>): Promise<T> {
-  const next = queue.then(async () => work(await (converter ??= createConverter())))
+function convert<T>(work: (editor: Converter) => Promise<T>): Promise<T> {
+  const next = queue.then(async () => work(await loadConverter()))
   queue = next.catch(() => {})
   return next
 }

@@ -28,7 +28,7 @@ pages.create({ title: 'Active Directory', icon: '🔑', parentId: servers.id })
 const network = pages.create({ title: 'Réseau', icon: '🌐', blocks: [block('n1', 'paragraph', 'Règle pare-feu : le VLAN 20 ne joint pas Proxmox.')] })
 pages.create({ title: 'PowerShell', icon: '💻', blocks: [block('s1', 'paragraph', 'Get-ADUser -Filter * liste les comptes.')] })
 pages.create({ title: 'Sans icône, avec un titre assez long pour être coupé' })
-pages.update(network.id, 1, { favorite: true })
+pages.update(network.id, { favorite: true })
 for (const page of [network, servers, demo]) pages.markOpened(page.id)
 
 const browser = await chromium.launch()

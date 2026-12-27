@@ -46,7 +46,11 @@ export type SearchResult = {
 
 export type PageRef = { id: string; title: string; icon: string | null }
 
-export type PageView = Page & { path: PageRef[]; backlinks: PageMeta[] }
+/** `doc` : document Yjs en base64. `epoch` : sa lignée, qui change s'il est remplacé. */
+export type PageView = Page & { path: PageRef[]; backlinks: PageMeta[]; doc: string; epoch: string }
+
+/** `update` : modifications Yjs en base64 que l'appelant n'avait pas. */
+export type SyncReply = { update: string }
 
 export type HomeData = { recents: PageMeta[]; favorites: PageMeta[]; tree: PageMeta[] }
 

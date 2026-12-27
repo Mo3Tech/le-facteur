@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Block } from '../../shared/types.ts'
 import { openDb } from '../../server/db.ts'
-import { ConflictError, CycleError, PageStore } from '../../server/pages.ts'
+import { CycleError, PageStore } from '../../server/pages.ts'
 import { blockLines, blocksToText, linkedPageIds } from '../../shared/blocks.ts'
 
 const para = (id: string, text: string, children: Block[] = []): Block => ({
@@ -25,22 +25,10 @@ test('create puis get rend le contenu, à la révision 1', () => {
   assert.equal(s.get('absent'), null)
 })
 
-test('update avec une révision périmée signale le conflit sans rien écraser', () => {
-  const s = store()
-  const p = s.create({ title: 'Un' })
-  assert.equal(s.update(p.id, 1, { title: 'Deux' }).revision, 2)
-  assert.throws(() => s.update(p.id, 1, { title: 'Trois' }), (e: unknown) => {
-    assert.ok(e instanceof ConflictError)
-    assert.equal(e.current.revision, 2)
-    return true
-  })
-  assert.equal(s.get(p.id)?.title, 'Deux')
-})
-
 test('update partiel garde les champs non fournis et peut retirer une icône', () => {
   const s = store()
   const p = s.create({ title: 'Un', icon: '📄', blocks: [para('a', 'x')] })
-  const u = s.update(p.id, 1, { icon: null, favorite: true })
+  const u = s.update(p.id, { icon: null, favorite: true })
   assert.equal(u.icon, null)
   assert.equal(u.favorite, true)
   assert.equal(u.title, 'Un')
@@ -140,9 +128,9 @@ test('backlinks suit un lien, même après renommage, et disparaît avec lui', (
   const s = store()
   const target = s.create({ title: 'Cible' })
   const from = s.create({ title: 'Source', blocks: [linkTo(target.id)] })
-  s.update(target.id, 1, { title: 'Renommée' })
+  s.update(target.id, { title: 'Renommée' })
   assert.deepEqual(ids(s.backlinks(target.id)), [from.id])
-  s.update(from.id, 1, { blocks: [] })
+  s.update(from.id, { blocks: [] })
   assert.deepEqual(s.backlinks(target.id), [])
 })
 
@@ -151,7 +139,7 @@ test('une erreur dans onChange annule aussi l’écriture', () => {
   const s = new PageStore(openDb(':memory:'), () => { if (fail) throw new Error('index') })
   const p = s.create({ title: 'Avant' })
   fail = true
-  assert.throws(() => s.update(p.id, 1, { title: 'Après' }), /index/)
+  assert.throws(() => s.update(p.id, { title: 'Après' }), /index/)
   assert.equal(s.get(p.id)?.title, 'Avant')
   assert.equal(s.get(p.id)?.revision, 1)
 })

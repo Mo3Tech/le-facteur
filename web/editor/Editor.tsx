@@ -1,4 +1,5 @@
 import { fr } from '@blocknote/core/locales'
+import { withCollaboration } from '@blocknote/core/yjs'
 import { BlockNoteView } from '@blocknote/mantine'
 import { SuggestionMenuController, useCreateBlockNote } from '@blocknote/react'
 import '@blocknote/core/style.css'
@@ -6,8 +7,9 @@ import '@blocknote/mantine/style.css'
 import './editor.css'
 import { memo, useCallback, useEffect, useImperativeHandle } from 'react'
 import type { Ref } from 'react'
+import type { XmlFragment } from 'yjs'
 import { fold } from '../../shared/normalize.ts'
-import type { Block, PageMeta } from '../../shared/types.ts'
+import type { PageMeta } from '../../shared/types.ts'
 import { api } from '../api.ts'
 import { useHash } from '../router.ts'
 import { useShownTheme } from '../theme.ts'
@@ -15,7 +17,6 @@ import { PageIcon, pageTitle } from '../ui/PageLabel.tsx'
 import { useNotify } from '../ui/Toast.tsx'
 import { editorSchema } from './PageLink.tsx'
 
-type Content = (typeof editorSchema)['PartialBlock'][]
 export type EditorHandle = { focusStart: () => void }
 
 const LINK_CHOICES = 10
@@ -28,20 +29,20 @@ function matchingPages(pages: Iterable<PageMeta>, query: string): PageMeta[] {
 
 type Props = {
   pageId: string
-  blocks: Block[]
+  /** Partie du document partagé que l'éditeur affiche et modifie directement. */
+  content: XmlFragment
   pages: ReadonlyMap<string, PageMeta>
-  onChange: (blocks: Block[]) => void
   ref: Ref<EditorHandle>
 }
 
-export const Editor = memo(function Editor({ pageId, blocks, pages, onChange, ref }: Props) {
+export const Editor = memo(function Editor({ pageId, content, pages, ref }: Props) {
   const theme = useShownTheme()
   const notify = useNotify()
   const hash = useHash()
-  const editor = useCreateBlockNote({
+  const editor = useCreateBlockNote(withCollaboration({
     schema: editorSchema,
     dictionary: { ...fr, placeholders: { ...fr.placeholders, default: 'Écrivez, « / » pour un bloc, « @ » pour une page' } },
-    initialContent: blocks.length ? (blocks as Content) : undefined,
+    collaboration: { fragment: content, user: { name: '', color: 'transparent' } },
     domAttributes: { editor: { 'aria-label': 'Contenu de la page' } },
     async uploadFile(file) {
       try {
@@ -51,7 +52,7 @@ export const Editor = memo(function Editor({ pageId, blocks, pages, onChange, re
         throw error
       }
     },
-  })
+  }))
 
   useImperativeHandle(ref, () => ({
     focusStart() {
@@ -79,7 +80,7 @@ export const Editor = memo(function Editor({ pageId, blocks, pages, onChange, re
   })), [editor, pages, pageId])
 
   return (
-    <BlockNoteView editor={editor} theme={theme} onChange={() => onChange(editor.document as Block[])}>
+    <BlockNoteView editor={editor} theme={theme}>
       <SuggestionMenuController triggerCharacter="@" getItems={getPages} />
     </BlockNoteView>
   )

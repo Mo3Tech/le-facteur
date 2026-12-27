@@ -45,6 +45,10 @@ const MIGRATIONS = [
 
   `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
    CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL) WITHOUT ROWID;`,
+
+  // doc est la source; title, icon, favorite et blocks en sont déduits. Vide tant que la page n'a pas été ouverte.
+  `ALTER TABLE pages ADD COLUMN doc BLOB;
+   ALTER TABLE pages ADD COLUMN epoch TEXT;`,
 ]
 
 export class Db {

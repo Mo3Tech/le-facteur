@@ -105,7 +105,7 @@ test('l’index suit les modifications, la corbeille et la restauration', () => 
   const parent = s.add('Parent')
   const child = s.pages.create({ parentId: parent.id, title: 'Enfant', blocks: [para('a', 'proxmox')] })
   assert.deepEqual(s.titles('proxmox'), ['Enfant'])
-  s.pages.update(child.id, 1, { blocks: [para('a', 'vmware')] })
+  s.pages.update(child.id, { blocks: [para('a', 'vmware')] })
   assert.deepEqual(s.titles('proxmox'), [])
   assert.deepEqual(s.titles('vmware'), ['Enfant'])
   s.pages.trash(parent.id)

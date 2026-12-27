@@ -24,7 +24,7 @@ test('créer une page puis une sous-page', async ({ signedIn: wiki, page }) => {
   await page.getByRole('button', { name: 'Nouvelle page' }).first().click()
   await expect(page).toHaveURL(/\/p\//)
   const parent = wiki.pages.tree()[0]!
-  wiki.pages.update(parent.id, 1, { title: 'Serveurs' })
+  wiki.pages.update(parent.id, { title: 'Serveurs' })
   await page.goto(wiki.url)
   const pages = page.getByRole('region', { name: 'Pages' })
   await pages.getByRole('button', { name: 'Ajouter une page dans Serveurs' }).click()
@@ -51,7 +51,7 @@ test('l’arbre s’ouvre et se referme, une section repliée le reste après re
 
 test('récents et favoris apparaissent dans leur section', async ({ signedIn: wiki, page }) => {
   const vpn = wiki.pages.create({ title: 'VPN' })
-  wiki.pages.update(vpn.id, 1, { favorite: true })
+  wiki.pages.update(vpn.id, { favorite: true })
   wiki.pages.markOpened(vpn.id)
   await page.goto(wiki.url)
   await expect(page.getByRole('region', { name: 'Récents' }).getByRole('link', { name: 'VPN' })).toBeVisible()

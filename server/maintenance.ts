@@ -1,8 +1,11 @@
 import type { FastifyInstance } from 'fastify'
+import { loadConverter } from './converter.ts'
 
 /** Assez court pour qu'un PC mis en veille rattrape la sauvegarde du jour. */
 const CHECK_MS = 3600_000
 const TRASH_MS = 30 * 24 * 3600_000
+/** Après l'affichage de l'accueil, que ce chargement ralentirait. */
+const WARM_UP_MS = 1500
 
 /** Vide la corbeille de plus de 30 jours et sauvegarde une fois par jour. */
 export function startMaintenance(app: FastifyInstance): void {
@@ -16,5 +19,6 @@ export function startMaintenance(app: FastifyInstance): void {
   maintain()
   const timer = setInterval(maintain, CHECK_MS)
   timer.unref()
+  setTimeout(() => void loadConverter(), WARM_UP_MS).unref()
   app.addHook('onClose', async () => clearInterval(timer))
 }
