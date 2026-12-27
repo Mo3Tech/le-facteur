@@ -15,7 +15,8 @@ export type SaveState = {
 
 type Options = {
   revision: number
-  save: (patch: PagePatch, revision: number) => Promise<{ revision: number }>
+  /** `unconfirmed` : envois restés sans réponse, que le serveur a peut-être appliqués. */
+  save: (patch: PagePatch, revision: number, unconfirmed: PagePatch[]) => Promise<{ revision: number }>
   storage: { get: () => Draft | null; set: (draft: Draft | null) => void }
   isConflict: (error: unknown) => boolean
   delayMs: number
@@ -32,6 +33,7 @@ export function createAutosave({ save, storage, isConflict, delayMs, retryMs, ..
   let revision = initial.revision
   let pending: PagePatch = {}
   let sent: PagePatch | null = null
+  let unconfirmed: PagePatch[] = []
   let timer: ReturnType<typeof setTimeout> | undefined
   let running: Promise<void> | null = null
   let closed = false
@@ -58,7 +60,8 @@ export function createAutosave({ save, storage, isConflict, delayMs, retryMs, ..
     pending = {}
     set({ status: 'saving', error: null })
     try {
-      revision = (await save(patch, revision)).revision
+      revision = (await save(patch, revision, unconfirmed)).revision
+      unconfirmed = []
       sent = null
       storage.set(hasPending() ? { patch: pending, revision } : null)
       set({ status: hasPending() ? 'dirty' : 'saved' })
@@ -68,7 +71,9 @@ export function createAutosave({ save, storage, isConflict, delayMs, retryMs, ..
       sent = null
       const conflict = isConflict(error)
       set({ status: conflict ? 'conflict' : 'offline', error })
-      if (!conflict) schedule(retryMs)
+      if (conflict) return
+      unconfirmed.push(patch)
+      schedule(retryMs)
     }
   }
 
@@ -150,12 +155,14 @@ export const conflictOf = (error: unknown) => error instanceof ApiError && error
 export const isApplied = (patch: PagePatch, page: Page): boolean =>
   Object.entries(patch).every(([key, value]) => JSON.stringify(page[key as keyof PagePatch]) === JSON.stringify(value))
 
-async function savePage(pageId: string, patch: PagePatch, revision: number): Promise<{ revision: number }> {
+async function savePage(pageId: string, patch: PagePatch, revision: number, unconfirmed: PagePatch[]): Promise<{ revision: number }> {
   try {
     return await api.updatePage(pageId, revision, patch)
   } catch (error) {
     const current = conflictOf(error)
     if (current && isApplied(patch, current)) return current
+    // La version du serveur vient de nous : la suite du texte peut s'écrire par-dessus.
+    if (current && unconfirmed.some((earlier) => isApplied(earlier, current))) return api.updatePage(pageId, current.revision, patch)
     throw error
   }
 }
@@ -171,7 +178,7 @@ export function useAutosave(page: Page): { autosave: Autosave; state: SaveState 
   const pageId = page.id
   const [autosave] = useState(() => createAutosave({
     revision: page.revision,
-    save: (patch, base) => savePage(pageId, patch, base),
+    save: (patch, base, unconfirmed) => savePage(pageId, patch, base, unconfirmed),
     storage: openDraft(page),
     isConflict: (error) => conflictOf(error) !== undefined,
     delayMs: 1000,

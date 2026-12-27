@@ -84,6 +84,19 @@ test('Entrée tapée avant la réponse ouvre le bon résultat', async ({ signedI
   await expect(page).toHaveURL(`${wiki.url}/p/${target.id}`)
 })
 
+test('flèche puis Entrée avant la réponse ouvrent le résultat choisi', async ({ signedIn: wiki, page }) => {
+  for (const title of ['Zone A', 'Zone B', 'Zone C']) wiki.pages.create({ title })
+  await page.goto(`${wiki.url}/search`)
+  await field(page).fill('zon')
+  await expect(results(page)).toHaveCount(3)
+  const second = await results(page).nth(1).getAttribute('href')
+  await page.route('**/api/search?*', async (route) => { await new Promise((done) => setTimeout(done, 400)); await route.continue() })
+  await field(page).fill('zone')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(`${wiki.url}${second}`)
+})
+
 test('champ vide : recherches récentes, que l’on peut effacer', async ({ signedIn: wiki, page }) => {
   wiki.pages.create({ title: 'Proxmox' })
   await page.goto(`${wiki.url}/search`)

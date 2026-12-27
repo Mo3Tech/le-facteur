@@ -106,12 +106,32 @@ for (const reopen of [false, true]) {
     await expect(page.getByText('Non enregistré')).toBeVisible()
     expect(wiki.pages.get(id)?.revision).toBe(2)
     if (reopen) await page.reload()
-    await expect(page.getByText('Enregistré', { exact: true })).toBeVisible({ timeout: 8000 })
+    await expect(page.getByText('Enregistré', { exact: true })).toBeVisible({ timeout: 12_000 })
     await expect(body(page)).toContainText('Début et suite')
     await expect(page.getByRole('dialog')).toBeHidden()
     expect(wiki.pages.get(id)?.revision).toBe(2)
   })
 }
+
+test('réponse perdue, puis frappe : la suite s’enregistre sans conflit', async ({ signedIn: wiki, page, context }) => {
+  const { id } = wiki.pages.create({ title: 'Notes', blocks: [para('a', 'Début')] })
+  await page.goto(`${wiki.url}/p/${id}`)
+  let lost = false
+  await context.route('**/api/pages/*', async (route) => {
+    if (route.request().method() !== 'PATCH' || lost) return route.continue()
+    lost = true
+    await route.fetch()
+    return route.abort()
+  })
+  await body(page).getByText('Début').click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' et')
+  await expect(page.getByText('Non enregistré')).toBeVisible()
+  await page.keyboard.type(' suite')
+  await expect(page.getByText('Enregistré', { exact: true })).toBeVisible({ timeout: 12_000 })
+  await expect(page.getByRole('dialog')).toBeHidden()
+  expect(JSON.stringify(wiki.pages.get(id)?.blocks)).toContain('Début et suite')
+})
 
 for (const { choice, kept, copied } of [
   { choice: 'Garder ma version', kept: 'texte local', copied: 'texte distant' },

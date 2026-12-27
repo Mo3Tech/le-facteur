@@ -49,7 +49,8 @@ export function SearchView() {
   useEffect(() => {
     if (!isCurrent || !openWhenReady.current) return
     openWhenReady.current = false
-    if (all[0]) open(all[0])
+    const chosen = all[active] ?? all[0]
+    if (chosen) open(chosen)
   })
 
   const onKeyDown = (event: KeyboardEvent) => {
