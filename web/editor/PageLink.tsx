@@ -3,7 +3,7 @@ import { FileX } from 'lucide-react'
 import { useHome } from '../home/HomeData.tsx'
 import { Link } from '../ui/controls.tsx'
 import { PageLabel } from '../ui/PageLabel.tsx'
-import { buildSchema, pageLinkConfig } from './schema.ts'
+import { buildSchema, pageLinkConfig } from '../../shared/schema.ts'
 
 function PageLink({ pageId }: { pageId: string }) {
   const { data, byId } = useHome()

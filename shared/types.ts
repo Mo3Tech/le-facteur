@@ -53,3 +53,5 @@ export type HomeData = { recents: PageMeta[]; favorites: PageMeta[]; tree: PageM
 export type Session = { configured: boolean; authenticated: boolean; canSetup: boolean }
 
 export type BackupStatus = { folder: string; last: string | null; count: number; error: string | null }
+
+export type ImportReport = { pages: number; images: number; skipped: { path: string; reason: string }[] }

@@ -1,6 +1,10 @@
-import { mkdirSync } from 'node:fs'
+import { createWriteStream, mkdirSync, mkdtempSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { Writable } from 'node:stream'
+import { Transform } from 'node:stream'
+import type { Readable, Writable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import cookie from '@fastify/cookie'
 import fastifyStatic from '@fastify/static'
 import Fastify from 'fastify'
@@ -13,6 +17,8 @@ import type { Db } from './db.ts'
 import { FileStore, MAX_FILE_BYTES, UnsupportedFileError } from './files.ts'
 import { ConflictError, CycleError, NotFoundError, PageStore } from './pages.ts'
 import { SearchIndex } from './search/index.ts'
+import { exportAll } from './transfer/export.ts'
+import { ImportError, importZip } from './transfer/import.ts'
 
 export type AppOptions = {
   dataDir: string
@@ -34,6 +40,7 @@ declare module 'fastify' {
 const COOKIE = 'alinea_session'
 const OPEN_ROUTES = new Set(['/api/session', '/api/setup', '/api/login'])
 const MAX_BODY = 10 * 1024 * 1024
+const MAX_IMPORT = 2 * 1024 ** 3
 const RECENT_PAGES = 12
 const KEPT_BACKUPS = 14
 
@@ -66,6 +73,18 @@ const blocks = {
   type: 'array',
   items: { type: 'object', required: ['id', 'type'], properties: { id: { type: 'string' }, type: { type: 'string' } } },
 }
+/** Interrompt la réception dès que la limite est dépassée. */
+function limitTo(maxBytes: number): Transform {
+  let bytes = 0
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      bytes += chunk.length
+      if (bytes > maxBytes) done(Object.assign(new Error('Contenu trop volumineux'), { statusCode: 413 }))
+      else done(null, chunk)
+    },
+  })
+}
+
 const body = (properties: Record<string, object>, required: string[] = []) => ({
   schema: { body: { type: 'object', properties, required, additionalProperties: false } },
 })
@@ -74,6 +93,7 @@ function toResponse(error: unknown): { status: number; body: Record<string, unkn
   if (error instanceof ConflictError) return { status: 409, body: { error: error.message, current: error.current } }
   if (error instanceof NotFoundError) return { status: 404, body: { error: 'Page introuvable' } }
   if (error instanceof UnsupportedFileError) return { status: 415, body: { error: error.message } }
+  if (error instanceof ImportError) return { status: 400, body: { error: error.message } }
   if (error instanceof CycleError) return { status: 400, body: { error: error.message } }
   if (error instanceof AlreadyConfiguredError) return { status: 409, body: { error: 'Le mot de passe existe déjà' } }
   if (error instanceof TooManyAttemptsError) return { status: 429, body: { error: 'Trop d’essais. Réessayez dans quinze minutes.' } }
@@ -106,6 +126,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   })
   app.decorate('services', { db, pages, index, files, backups })
   app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, data, done) => done(null, data))
+  // Un export peut peser plusieurs Go : il va sur le disque sans passer par la mémoire.
+  app.addContentTypeParser('application/zip', { bodyLimit: MAX_IMPORT }, (_request, payload, done) => done(null, payload))
   app.addHook('onClose', async () => db.close())
   await app.register(cookie)
 
@@ -236,6 +258,27 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.post('/api/backup', async () => {
     await backups.run()
     return backups.status()
+  })
+
+  app.get('/api/export', async (_request, reply) => {
+    const day = new Date(now()).toISOString().slice(0, 10)
+    return reply.type('application/zip').header('content-disposition', `attachment; filename="alinea-${day}.zip"`).send(exportAll({ pages, files }))
+  })
+
+  let importing = false
+  app.post<{ Body: Readable | undefined }>('/api/import', { bodyLimit: MAX_IMPORT }, async (request, reply) => {
+    if (!request.body) return reply.code(400).send({ error: 'Aucun fichier reçu' })
+    if (importing) return reply.code(409).send({ error: 'Un import est déjà en cours' })
+    importing = true
+    const temp = mkdtempSync(join(tmpdir(), 'alinea-upload-'))
+    try {
+      const path = join(temp, 'import.zip')
+      await pipeline(request.body, limitTo(MAX_IMPORT), createWriteStream(path))
+      return await importZip({ db, pages, files }, path, {}, now())
+    } finally {
+      importing = false
+      await rm(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    }
   })
 
   app.get<{ Querystring: { q?: string; exact?: string } }>('/api/search', async (request) =>

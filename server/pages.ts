@@ -38,11 +38,12 @@ export class PageStore {
     this.#now = now
   }
 
-  create(input: { parentId?: string; title?: string; icon?: string; blocks?: Block[] }): Page {
+  /** `id` sert à l'import, où les pages se citent avant d'exister. */
+  create(input: { id?: string; parentId?: string; title?: string; icon?: string; blocks?: Block[] }): Page {
     return this.#db.tx(() => {
       const parentId = input.parentId ?? null
       if (parentId) this.#require(parentId)
-      const id = randomUUID()
+      const id = input.id ?? randomUUID()
       const blocks = input.blocks ?? []
       this.#db.run(
         'INSERT INTO pages (id, parent_id, title, icon, position, blocks, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',

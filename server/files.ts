@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
-import { readFile, rename, writeFile } from 'node:fs/promises'
+import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -33,6 +33,10 @@ export class FileStore {
     await writeFile(`${path}.partiel`, data)
     await rename(`${path}.partiel`, path)
     return { id, url: `/api/files/${id}` }
+  }
+
+  async remove(id: string): Promise<void> {
+    if (NAME.test(id)) await rm(join(this.folder, id), { force: true })
   }
 
   async read(id: string): Promise<{ data: Buffer; mime: string } | null> {
