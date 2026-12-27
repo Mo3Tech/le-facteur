@@ -7,6 +7,7 @@ import { Home } from './home/Home.tsx'
 import { Login } from './login/Login.tsx'
 import { navigate, usePath } from './router.ts'
 import { SearchView } from './search/SearchView.tsx'
+import { SettingsView } from './settings/SettingsView.tsx'
 import { EmptyState, ErrorState, Skeleton } from './ui/states.tsx'
 import { ToastProvider } from './ui/Toast.tsx'
 
@@ -16,6 +17,7 @@ const PageView = lazy(() => import('./editor/PageView.tsx'))
 function Screen({ path }: { path: string }) {
   if (path === '/') return <EmptyState title="Choisissez une page"><p>Ou appuyez sur Ctrl K pour chercher.</p></EmptyState>
   if (path === '/search') return <SearchView />
+  if (path === '/settings') return <SettingsView />
   const pageId = /^\/p\/([^/]+)$/.exec(path)?.[1]
   if (pageId) return <Suspense fallback={<Skeleton />}><PageView key={pageId} id={pageId} /></Suspense>
   return <EmptyState title="Page introuvable" />

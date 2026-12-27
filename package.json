@@ -16,7 +16,9 @@
     "test:e2e": "vite build && playwright test",
     "build:desktop": "vite build && vite build -c vite.desktop.config.ts && vite build -c vite.desktop.config.ts --mode preload",
     "desktop": "npm run build:desktop && electron .",
-    "test:desktop": "npm run build:desktop && playwright test -c playwright.desktop.config.ts"
+    "test:desktop": "npm run build:desktop && playwright test -c playwright.desktop.config.ts",
+    "package": "npm run build:desktop && electron-builder --win --x64",
+    "bench": "node scripts/bench-search.ts"
   },
   "devDependencies": {
     "@blocknote/mantine": "0.59.0",

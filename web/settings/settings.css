@@ -1,0 +1,18 @@
+.settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); max-width: calc(var(--text-width) + 2 * var(--s4)); margin-inline: auto; padding: 0 var(--s4) var(--s6); }
+.settings .page-bar { margin-inline: calc(-1 * var(--s2)); }
+.settings h1 { font-size: var(--size-lead); }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); padding: var(--s4); border: 1px solid var(--glass-edge); border-radius: var(--radius-large); background: var(--glass-float); }
+.card h2 { font-size: var(--size-h3); }
+.card .hint { padding: 0; }
+.card-actions, .choices { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; border: 0; }
+.card-actions .button { display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+.choice { display: flex; align-items: center; gap: var(--s2); min-height: var(--target); padding: 0 var(--s4); border: 1px solid var(--line); border-radius: var(--radius-pill); cursor: pointer; }
+.choice:has(:checked) { border-color: var(--accent); }
+.choice input { accent-color: var(--accent); }
+.file-button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.file-button:focus-within { outline: 2px solid var(--accent); }
+.file-button[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
+.path { overflow-wrap: anywhere; }
+.skipped { max-height: 240px; margin-top: var(--s2); overflow-y: auto; font-size: var(--size-small); }
+.trash-row { gap: var(--s2); padding-inline-start: var(--s2); }
+.trash-row .ellipsis { flex: 1; }

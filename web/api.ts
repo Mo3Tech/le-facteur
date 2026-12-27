@@ -1,4 +1,4 @@
-import type { BackupStatus, Block, HomeData, Page, PageMeta, PagePatch, PageView, SearchResult, Session } from '../shared/types.ts'
+import type { BackupStatus, Block, HomeData, ImportReport, Page, PageMeta, PagePatch, PageView, SearchResult, Session } from '../shared/types.ts'
 
 export class ApiError extends Error {
   readonly status: number
@@ -26,7 +26,7 @@ async function send<T>(method: string, path: string, body?: unknown, signal?: Ab
     response = await fetch(`/api${path}`, {
       method,
       signal,
-      headers: body === undefined ? undefined : { 'content-type': isFile ? 'application/octet-stream' : 'application/json' },
+      headers: body === undefined ? undefined : { 'content-type': isFile ? (path === '/import' ? 'application/zip' : 'application/octet-stream') : 'application/json' },
       body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
     })
   } catch (error) {
@@ -54,6 +54,8 @@ export const api = {
   movePage: (id: string, parentId: string | null, position: number) => send('POST', `${page(id)}/move`, { parentId, position }),
   trashPage: (id: string) => send<{ trashed: string[] }>('DELETE', page(id)),
   restorePage: (id: string) => send('POST', `${page(id)}/restore`),
+  importZip: (file: Blob) => send<ImportReport>('POST', '/import', file),
+  emptyTrash: () => send('DELETE', '/trash'),
   trash: () => send<PageMeta[]>('GET', '/trash'),
   search: (q: string, exact: boolean, signal?: AbortSignal) =>
     send<SearchResult>('GET', `/search?${new URLSearchParams({ q, exact: String(exact) })}`, undefined, signal),

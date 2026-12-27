@@ -73,3 +73,25 @@ test('le terminal exécute une commande PowerShell et la garde quand on le masqu
   await window.keyboard.type('exit\r')
   await expect(terminal).toBeHidden()
 })
+
+test('image, export et import passent sans serveur réseau', async ({ desktop: { window } }) => {
+  await window.getByRole('button', { name: 'Créer une page' }).click()
+  await window.getByLabel('Titre de la page').fill('Schéma')
+  await expect(window.getByText('Enregistré', { exact: true })).toBeVisible()
+  const sizes = await window.evaluate(async () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 900, height: 900 })
+    const context = canvas.getContext('2d')!
+    const noise = context.createImageData(900, 900)
+    for (let i = 0; i < noise.data.length; i++) noise.data[i] = i % 4 === 3 ? 255 : Math.random() * 255
+    context.putImageData(noise, 0, 0)
+    const image = await new Promise<Blob>((done) => canvas.toBlob((blob) => done(blob!)))
+    const { url } = await (await fetch('/api/files', { method: 'POST', body: image, headers: { 'content-type': 'application/octet-stream' } })).json() as { url: string }
+    return [image.size, (await (await fetch(url)).blob()).size]
+  })
+  expect(sizes[0]).toBeGreaterThan(1_000_000)
+  expect(sizes[1]).toBe(sizes[0])
+  const zip = Buffer.from(await window.evaluate(async () => [...new Uint8Array(await (await fetch('/api/export')).arrayBuffer())]))
+  await window.getByRole('button', { name: 'Réglages' }).click()
+  await window.getByLabel('Importer un fichier ZIP').setInputFiles({ name: 'export.zip', mimeType: 'application/zip', buffer: zip })
+  await expect(window.getByText('1 page importée, 0 image')).toBeVisible()
+})

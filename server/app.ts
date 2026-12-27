@@ -245,6 +245,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return { ok: true }
   })
 
+  app.delete('/api/trash', async () => ({ deleted: pages.purge(Infinity) }))
+
   app.get('/api/trash', async (): Promise<PageMeta[]> => pages.trashed())
 
   app.post<{ Body: Buffer | undefined }>('/api/files', { bodyLimit: MAX_FILE_BYTES }, async (request) =>

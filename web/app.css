@@ -127,6 +127,13 @@ a { color: inherit; }
 .login > p, .login form { width: 100%; max-width: 360px; }
 .login form { display: grid; gap: var(--s4); }
 
+.page-bar {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s1);
+  padding: calc(var(--s1) + env(safe-area-inset-top)) var(--s2) var(--s1);
+}
+
+.hint { padding: 0 var(--s2); color: var(--ink-soft); font-size: var(--size-small); }
+
 /* Menus et dialogues */
 .menu { position: relative; }
 .menu-list {
