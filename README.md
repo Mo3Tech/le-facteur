@@ -7,7 +7,7 @@ Wiki personnel pour Windows : pages imbriquées, éditeur à blocs, recherche à
 | Fichier (dossier `release/`) | Usage |
 |---|---|
 | `Le-Facteur-Installation-0.1.0.exe` | Installe l'application pour votre compte, avec raccourcis |
-| `Le-Facteur-Portable-0.1.0.exe` | Se lance sans installation; démarrage plus lent |
+| `Le-Facteur-Portable-0.1.0.exe` | Se lance sans installation; environ 30 s à chaque démarrage |
 
 Les fichiers ne sont pas signés : Windows SmartScreen peut afficher un avertissement au premier lancement.
 
