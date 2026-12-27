@@ -1,4 +1,5 @@
 import type { Block, Hit, SearchResult } from '../../shared/types.ts'
+import { lineage } from '../ancestors.ts'
 import { blockLines } from '../blocks.ts'
 import type { Db } from '../db.ts'
 import { charCount, fold, norm } from './normalize.ts'
@@ -243,24 +244,16 @@ export class SearchIndex {
 
   #toHit(row: EntryRow, needles: Needle[], exact: boolean): Hit {
     const lines = row.body.split('\n')
+    const line = lineage(this.#db, row.page_id)
     const at = bestLine(lines, needles, exact ? norm : fold)
     return {
       kind: 'page',
       pageId: row.page_id,
-      ...this.#location(row.page_id),
       title: row.title,
+      icon: line.at(-1)?.icon ?? null,
+      path: line.slice(0, -1).map((page) => page.title),
       blockId: at === -1 ? null : (JSON.parse(row.block_ids) as string[])[at] ?? null,
       snippet: buildSnippet(lines[Math.max(at, 0)] ?? '', at === -1 ? [] : needles, exact),
     }
-  }
-
-  #location(pageId: string): { icon: string | null; path: string[] } {
-    const chain = this.#db.all<{ title: string; icon: string | null }>(
-      `WITH RECURSIVE up(id, parent_id, title, icon, depth) AS (
-         SELECT id, parent_id, title, icon, 0 FROM pages WHERE id = ?
-         UNION ALL SELECT p.id, p.parent_id, p.title, p.icon, up.depth + 1 FROM pages p JOIN up ON p.id = up.parent_id
-       ) SELECT title, icon FROM up ORDER BY depth`, pageId,
-    )
-    return { icon: chain[0]?.icon ?? null, path: chain.slice(1).reverse().map((page) => page.title) }
   }
 }

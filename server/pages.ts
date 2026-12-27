@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import type { Block, Page, PageMeta, PagePatch } from '../shared/types.ts'
+import type { Block, Page, PageMeta, PagePatch, PageRef } from '../shared/types.ts'
+import { lineage } from './ancestors.ts'
 import { linkedPageIds } from './blocks.ts'
 import type { Db } from './db.ts'
 
@@ -78,6 +79,11 @@ export class PageStore {
          AND id IN (SELECT source_id FROM links WHERE target_id = ?) ORDER BY title`,
       id,
     )
+  }
+
+  /** Pages parentes, de la racine au parent direct. */
+  path(id: string): PageRef[] {
+    return lineage(this.#db, id).slice(0, -1)
   }
 
   markOpened(id: string): void {

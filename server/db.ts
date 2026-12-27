@@ -42,6 +42,9 @@ const MIGRATIONS = [
    CREATE VIRTUAL TABLE fts_words USING fts5(title, body, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 0', prefix='1 2');`,
 
   `CREATE VIRTUAL TABLE vocabulary USING fts5vocab(fts_words, 'row');`,
+
+  `CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+   CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, expires_at INTEGER NOT NULL) WITHOUT ROWID;`,
 ]
 
 export class Db {

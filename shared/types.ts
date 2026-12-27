@@ -43,3 +43,11 @@ export type SearchResult = {
   near: { term: string; hits: Hit[] } | null
   tookMs: number
 }
+
+export type PageRef = { id: string; title: string; icon: string | null }
+
+export type PageView = Page & { path: PageRef[]; backlinks: PageMeta[] }
+
+export type HomeData = { recents: PageMeta[]; favorites: PageMeta[]; tree: PageMeta[] }
+
+export type Session = { configured: boolean; authenticated: boolean; canSetup: boolean }

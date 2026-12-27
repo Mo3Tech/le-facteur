@@ -7,11 +7,16 @@
     "node": ">=26"
   },
   "scripts": {
+    "start": "node server/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test \"tests/server/*.test.ts\""
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "typescript": "~7.1.2"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "fastify": "^5.12.10"
   }
 }

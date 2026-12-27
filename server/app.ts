@@ -1,0 +1,200 @@
+import { mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Writable } from 'node:stream'
+import cookie from '@fastify/cookie'
+import Fastify from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import type { HomeData, PageMeta, PagePatch, PageView, Session } from '../shared/types.ts'
+import { AlreadyConfiguredError, Auth, MIN_PASSWORD_LENGTH, SESSION_MS, TooManyAttemptsError, WrongPasswordError } from './auth.ts'
+import { openDb } from './db.ts'
+import type { Db } from './db.ts'
+import { ConflictError, CycleError, NotFoundError, PageStore } from './pages.ts'
+import { SearchIndex } from './search/index.ts'
+
+export type AppOptions = {
+  dataDir: string
+  now?: () => number
+  /** Destination des journaux; aucun journal si absente. */
+  logStream?: Writable
+}
+
+export type Services = { db: Db; pages: PageStore; index: SearchIndex }
+
+declare module 'fastify' {
+  interface FastifyInstance { services: Services }
+}
+
+const COOKIE = 'alinea_session'
+const OPEN_ROUTES = new Set(['/api/session', '/api/setup', '/api/login'])
+const MAX_BODY = 10 * 1024 * 1024
+const RECENT_PAGES = 12
+
+const HEADERS = {
+  // Les styles en ligne sont exigés par l'éditeur (positions de menus, largeurs de colonnes).
+  'content-security-policy': "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+}
+
+const isLoopback = (host: string): boolean => host === 'localhost' || host === '127.0.0.1'
+// Tailscale gère la zone ts.net : un tiers ne peut pas y faire pointer un nom vers ce PC.
+const isAllowedHost = (host: string): boolean => isLoopback(host) || host.endsWith('.ts.net')
+
+function hostname(request: FastifyRequest): string {
+  const url = URL.parse(`http://${request.headers.host ?? ''}`)
+  return url?.hostname ?? ''
+}
+
+function isSameOrigin(request: FastifyRequest): boolean {
+  const origin = URL.parse(request.headers.origin ?? '')
+  return origin !== null && origin.host === request.headers.host
+}
+
+const password = { type: 'string', minLength: 1, maxLength: 1024 }
+const newPassword = { ...password, minLength: MIN_PASSWORD_LENGTH }
+const title = { type: 'string', maxLength: 2000 }
+const icon = { type: ['string', 'null'], maxLength: 32 }
+const blocks = {
+  type: 'array',
+  items: { type: 'object', required: ['id', 'type'], properties: { id: { type: 'string' }, type: { type: 'string' } } },
+}
+const body = (properties: Record<string, object>, required: string[] = []) => ({
+  schema: { body: { type: 'object', properties, required, additionalProperties: false } },
+})
+
+function toResponse(error: unknown): { status: number; body: Record<string, unknown> } | null {
+  if (error instanceof ConflictError) return { status: 409, body: { error: error.message, current: error.current } }
+  if (error instanceof NotFoundError) return { status: 404, body: { error: 'Page introuvable' } }
+  if (error instanceof CycleError) return { status: 400, body: { error: error.message } }
+  if (error instanceof AlreadyConfiguredError) return { status: 409, body: { error: 'Le mot de passe existe déjà' } }
+  if (error instanceof TooManyAttemptsError) return { status: 429, body: { error: 'Trop d’essais. Réessayez dans quinze minutes.' } }
+  const status = (error as { statusCode?: number }).statusCode
+  if (status === 413) return { status, body: { error: 'Contenu trop volumineux' } }
+  if (status && status >= 400 && status < 500) return { status, body: { error: 'Demande invalide' } }
+  return null
+}
+
+export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
+  const now = options.now ?? Date.now
+  mkdirSync(options.dataDir, { recursive: true })
+  const db = openDb(join(options.dataDir, 'alinea.db'))
+  const index = new SearchIndex(db)
+  const pages = new PageStore(db, (id) => index.put(id), now)
+  const auth = new Auth(db, now)
+
+  const app = Fastify({
+    bodyLimit: MAX_BODY,
+    // Sans conversion de type : « un » ne doit pas devenir un nombre, ni un champ inconnu disparaître en silence.
+    ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
+    logger: options.logStream ? {
+      stream: options.logStream,
+      // Le chemin seulement : la requête contient le texte cherché.
+      serializers: { req: (request: { method: string; url: string }) => ({ method: request.method, path: request.url.split('?')[0] }) },
+    } : false,
+  })
+  app.decorate('services', { db, pages, index })
+  app.addHook('onClose', async () => db.close())
+  await app.register(cookie)
+
+  app.addHook('onRequest', async (request, reply) => {
+    reply.headers(HEADERS)
+    if (!isAllowedHost(hostname(request))) return reply.code(403).send({ error: 'Adresse non autorisée' })
+    const path = request.url.split('?')[0]!
+    if (!path.startsWith('/api/')) return
+    reply.header('cache-control', 'no-store')
+    if (request.method !== 'GET' && !isSameOrigin(request)) return reply.code(403).send({ error: 'Origine non autorisée' })
+    if (!OPEN_ROUTES.has(path) && !auth.isOpen(request.cookies[COOKIE])) return reply.code(401).send({ error: 'Session fermée' })
+  })
+
+  app.setErrorHandler((error, request, reply) => {
+    const known = toResponse(error)
+    if (!known) request.log.error(error)
+    return reply.code(known?.status ?? 500).send(known?.body ?? { error: 'Erreur interne' })
+  })
+  app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'Introuvable' }))
+
+  const cookieOptions = (request: FastifyRequest) => ({
+    path: '/', httpOnly: true, sameSite: 'strict' as const, maxAge: SESSION_MS / 1000,
+    // WebKit refuse un témoin Secure sur http://localhost, qui ne quitte jamais le PC.
+    secure: !isLoopback(hostname(request)),
+  })
+  const openSession = (request: FastifyRequest, reply: FastifyReply, token: string) => {
+    reply.setCookie(COOKIE, token, cookieOptions(request))
+    return { ok: true }
+  }
+
+  app.get('/api/session', async (request): Promise<Session> => ({
+    configured: auth.isConfigured(),
+    authenticated: auth.isOpen(request.cookies[COOKIE]),
+    canSetup: !auth.isConfigured() && isLoopback(hostname(request)),
+  }))
+
+  app.post<{ Body: { password: string } }>('/api/setup', body({ password: newPassword }, ['password']), async (request, reply) => {
+    // Sinon, le premier appareil à trouver l'adresse pourrait s'approprier le wiki.
+    if (!isLoopback(hostname(request))) return reply.code(403).send({ error: 'Le mot de passe se crée depuis le PC' })
+    return openSession(request, reply, await auth.setup(request.body.password))
+  })
+
+  app.post<{ Body: { password: string } }>('/api/login', body({ password }, ['password']), async (request, reply) => {
+    try {
+      return openSession(request, reply, await auth.login(request.body.password))
+    } catch (error) {
+      if (error instanceof WrongPasswordError) return reply.code(401).send({ error: 'Mot de passe incorrect' })
+      throw error
+    }
+  })
+
+  app.post('/api/logout', async (request, reply) => {
+    auth.close(request.cookies[COOKIE]!)
+    reply.clearCookie(COOKIE, cookieOptions(request))
+    return { ok: true }
+  })
+
+  app.post<{ Body: { current: string; next: string } }>('/api/password', body({ current: password, next: newPassword }, ['current', 'next']), async (request, reply) => {
+    try {
+      await auth.changePassword(request.body.current, request.body.next, request.cookies[COOKIE]!)
+      return { ok: true }
+    } catch (error) {
+      if (error instanceof WrongPasswordError) return reply.code(403).send({ error: 'Mot de passe actuel incorrect' })
+      throw error
+    }
+  })
+
+  app.get('/api/home', async (): Promise<HomeData> => {
+    const tree = pages.tree()
+    return { recents: pages.recents(RECENT_PAGES), favorites: tree.filter((page) => page.favorite), tree }
+  })
+
+  app.post<{ Body: { parentId?: string; title?: string; icon?: string } }>('/api/pages', body({ parentId: { type: 'string' }, title, icon: { type: 'string', maxLength: 32 }, blocks }), async (request) => pages.create(request.body))
+
+  app.get<{ Params: { id: string } }>('/api/pages/:id', async (request): Promise<PageView> => {
+    const page = pages.get(request.params.id)
+    if (!page) throw new NotFoundError()
+    pages.markOpened(page.id)
+    return { ...page, path: pages.path(page.id), backlinks: pages.backlinks(page.id) }
+  })
+
+  app.patch<{ Params: { id: string }; Body: PagePatch & { revision: number } }>('/api/pages/:id', body({ revision: { type: 'integer' }, title, icon, favorite: { type: 'boolean' }, blocks }, ['revision']), async (request) => {
+    const { revision, ...patch } = request.body
+    return pages.update(request.params.id, revision, patch)
+  })
+
+  app.delete<{ Params: { id: string } }>('/api/pages/:id', async (request) => ({ trashed: pages.trash(request.params.id) }))
+
+  app.post<{ Params: { id: string }; Body: { parentId: string | null; position: number } }>('/api/pages/:id/move', body({ parentId: { type: ['string', 'null'] }, position: { type: 'integer', minimum: 0 } }, ['parentId', 'position']), async (request) => {
+    pages.move(request.params.id, request.body.parentId, request.body.position)
+    return { ok: true }
+  })
+
+  app.post<{ Params: { id: string } }>('/api/pages/:id/restore', async (request) => {
+    pages.restore(request.params.id)
+    return { ok: true }
+  })
+
+  app.get('/api/trash', async (): Promise<PageMeta[]> => pages.trashed())
+
+  app.get<{ Querystring: { q?: string; exact?: string } }>('/api/search', async (request) =>
+    index.search(String(request.query.q ?? ''), { exact: request.query.exact === 'true' }))
+
+  return app
+}
