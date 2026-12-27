@@ -1,6 +1,6 @@
 appId: local.facteur.wiki
 productName: Le Facteur
-copyright: Projet personnel
+copyright: © 2026 Mo3Tech, licence MIT
 directories: { output: release, buildResources: desktop/assets }
 files:
   - dist/**
@@ -10,11 +10,13 @@ files:
   - '!node_modules/node-pty/{deps,src,third_party,scripts}/**'
   - '!node_modules/node-pty/prebuilds/{darwin-*,win32-arm64}/**'
   - '!**/*.{map,pdb}'
+extraFiles: [{ from: LICENSE, to: LICENSE.txt }]
 # Fichiers exécutables et modules natifs : Windows ne peut pas les lancer depuis l'archive.
 asarUnpack: ['**/node_modules/node-pty/**']
 # node-pty fournit déjà son module pour Windows x64.
 npmRebuild: false
 publish: null
+# Un format par commande (npm run package) : construits ensemble, l'un efface un fichier temporaire de l'autre.
 win:
   icon: desktop/assets/icon.png
   target: [{ target: nsis, arch: x64 }, { target: portable, arch: x64 }]

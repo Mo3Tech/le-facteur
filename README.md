@@ -66,17 +66,18 @@ Le banc échoue si un type de recherche dépasse 50 ms au 95e centile.
 
 ## Installation
 
-### Avec les exécutables
+### Télécharger
 
-`npm run package` les produit dans `release/` :
+Depuis la page [**Releases**](https://github.com/Mo3Tech/le-facteur/releases/latest) :
 
 | Fichier | Usage |
 |---|---|
 | `Le-Facteur-Installation-<version>.exe` | **Recommandé.** Installe pour votre compte, avec raccourcis, sans droits d'administrateur |
-| `Le-Facteur-Portable-<version>.exe` | Sans installation, mais environ 30 s à chaque démarrage |
+| `Le-Facteur-Portable-<version>.exe` | Sans installation, mais 10 à 30 s à chaque démarrage |
 
 > [!NOTE]
 > Les exécutables ne sont pas signés : Windows SmartScreen peut afficher un avertissement au premier lancement.
+> Pour vérifier un fichier, comparez `Get-FileHash <fichier>` à l'empreinte SHA-256 donnée dans les notes de version.
 
 ### Depuis les sources
 
@@ -84,7 +85,8 @@ Prérequis : Windows 11 (x64) et [Node.js](https://nodejs.org) 26 ou plus récen
 
 ```powershell
 npm install
-npm run desktop
+npm run desktop        # compiler et ouvrir
+npm run package        # produire les .exe dans release/
 ```
 
 ## Utilisation

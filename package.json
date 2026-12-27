@@ -17,7 +17,7 @@
     "build:desktop": "vite build && vite build -c vite.desktop.config.ts && vite build -c vite.desktop.config.ts --mode preload",
     "desktop": "npm run build:desktop && electron .",
     "test:desktop": "npm run build:desktop && playwright test -c playwright.desktop.config.ts",
-    "package": "npm run build:desktop && electron-builder --win --x64",
+    "package": "npm run build:desktop && electron-builder --win nsis --x64 && electron-builder --win portable --x64 --prepackaged release/win-unpacked",
     "bench": "node scripts/bench-search.ts"
   },
   "devDependencies": {
