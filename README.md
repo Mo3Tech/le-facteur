@@ -13,6 +13,7 @@ et terminal PowerShell intégré. Tout reste sur votre PC.
 ![Electron 45](https://img.shields.io/badge/Electron-45-2b4fd0)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-2b4fd0)
 ![SQLite FTS5](https://img.shields.io/badge/SQLite-FTS5-2b4fd0)
+![Licence MIT](https://img.shields.io/badge/licence-MIT-2b4fd0)
 
 [Fonctions](#fonctions) · [Installation](#installation) · [Utilisation](#utilisation) · [Architecture](#architecture) · [Sécurité](#sécurité-et-confidentialité) · [Développement](#développement)
 
@@ -240,6 +241,10 @@ Les tests d'interface demandent Chromium une première fois : `npx playwright in
 - [ ] Documents PDF et bureautiques, avec OCR
 - [ ] Boîte de réception pour classer les nouveaux documents
 - [ ] Exécutables signés
+
+## Licence
+
+[MIT](LICENSE) © 2026 Mo3Tech. Les bibliothèques utilisées gardent leur propre licence.
 
 ## Remerciements
 

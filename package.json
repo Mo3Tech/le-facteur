@@ -59,5 +59,6 @@
   "main": "dist-desktop/main.js",
   "productName": "Le Facteur",
   "description": "Wiki personnel pour Windows : éditeur à blocs façon Notion, recherche à la lettre près, onglets fusionnés en direct et terminal PowerShell intégré. Local, sans compte ni port réseau.",
-  "author": "Le Facteur"
+  "author": "Le Facteur",
+  "license": "MIT"
 }
