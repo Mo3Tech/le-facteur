@@ -72,7 +72,7 @@ export function SearchView() {
 
   return (
     <section className="search" aria-label="Recherche">
-      <div className="search-bar">
+      <div className="search-bar glass-bar">
         <IconButton icon={ArrowLeft} label="Fermer la recherche" onClick={goBack} />
         <div className="search-field">
           <Search size={20} aria-hidden />

@@ -7,16 +7,29 @@
   --paper: #fdfcfa;
   --panel: #f5f3ef;
   --raised: #ffffff;
-  --hover: #eae7e1;
-  --line: #dedad2;
+  --hover: rgb(34 32 29 / 0.08);
+  --line: rgb(34 32 29 / 0.15);
   --ink: #22201d;
-  --ink-soft: #625d56;
+  --ink-soft: #57524b;
   --accent: #b23a22;
   --accent-ink: #ffffff;
   --mark: #ffe08a;
   --mark-ink: #22201d;
   --danger: #a3271a;
-  --shadow: 0 4px 16px rgb(34 32 29 / 0.14);
+  --shadow: 0 8px 32px rgb(34 32 29 / 0.18);
+
+  /* Verre : fond coloré de la fenêtre, puis surfaces translucides posées dessus. */
+  --wallpaper:
+    radial-gradient(60vmax 50vmax at 0% 0%, #f7b99c, transparent),
+    radial-gradient(60vmax 60vmax at 12% 100%, #a9c8dd, transparent),
+    radial-gradient(70vmax 60vmax at 100% 10%, #f3dba0, transparent),
+    #efe4d8;
+  --glass-panel: rgb(253 251 248 / 0.62);
+  --glass-page: rgb(253 252 250 / 0.82);
+  --glass-bar: rgb(253 251 248 / 0.6);
+  --glass-float: rgb(255 254 252 / 0.76);
+  --glass-edge: rgb(255 255 255 / 0.7);
+  --blur: blur(24px) saturate(1.7);
 
   --s1: 4px;
   --s2: 8px;
@@ -27,6 +40,7 @@
   --s7: 48px;
   --target: 44px;
   --radius: 8px;
+  --radius-large: 16px;
   --radius-pill: 999px;
   --panel-width: 304px;
   --text-width: 720px;
@@ -47,18 +61,44 @@
   --paper: #1b1a19;
   --panel: #232220;
   --raised: #2c2a28;
-  --hover: #34322f;
-  --line: #3d3a36;
+  --hover: rgb(255 246 235 / 0.1);
+  --line: rgb(255 246 235 / 0.15);
   --ink: #efebe4;
-  --ink-soft: #ada69b;
+  --ink-soft: #bfb8ad;
   --accent: #f08a6c;
   --accent-ink: #1b1a19;
   --mark: #6b5312;
   --mark-ink: #fff4d1;
   --danger: #ff9b8a;
-  --shadow: 0 4px 20px rgb(0 0 0 / 0.5);
+  --shadow: 0 8px 36px rgb(0 0 0 / 0.5);
+
+  --wallpaper:
+    radial-gradient(60vmax 50vmax at 0% 0%, #7d3622, transparent),
+    radial-gradient(60vmax 60vmax at 12% 100%, #1f4a63, transparent),
+    radial-gradient(70vmax 60vmax at 100% 10%, #54401a, transparent),
+    #1d1917;
+  --glass-panel: rgb(30 28 26 / 0.6);
+  --glass-page: rgb(27 26 25 / 0.8);
+  --glass-bar: rgb(30 28 26 / 0.6);
+  --glass-float: rgb(46 43 40 / 0.74);
+  --glass-edge: rgb(255 246 235 / 0.12);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --fast: 0ms; }
+}
+
+/* Demandé par la personne, ou flou non géré : mêmes surfaces, sans transparence. */
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme='dark'] {
+    --wallpaper: var(--paper);
+    --glass-panel: var(--panel);
+    --glass-page: var(--paper);
+    --glass-bar: var(--paper);
+    --glass-float: var(--raised);
+    --blur: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, :root[data-theme='dark'] { --glass-bar: var(--paper); --glass-float: var(--raised); }
 }

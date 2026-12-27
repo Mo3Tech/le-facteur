@@ -3,7 +3,7 @@
 @media (min-width: 768px) { .page { --gutter: 72px; } }
 .page-bar {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s1);
-  padding: calc(var(--s1) + env(safe-area-inset-top)) var(--s2) var(--s1); background: var(--paper);
+  padding: calc(var(--s1) + env(safe-area-inset-top)) var(--s2) var(--s1);
 }
 @media (min-width: 1024px) { .page-back { display: none; } }
 .breadcrumb { flex: 1; display: flex; align-items: center; min-width: 0; color: var(--ink-soft); font-size: var(--size-small); }
@@ -36,9 +36,9 @@
   --bn-text-color-primary: var(--ink);
   --bn-background-color-editor: transparent;
   --bn-text-color-menu: var(--ink);
-  --bn-background-color-menu: var(--raised);
+  --bn-background-color-menu: transparent;
   --bn-text-color-tooltip: var(--ink);
-  --bn-background-color-tooltip: var(--hover);
+  --bn-background-color-tooltip: var(--raised);
   --bn-text-color-hovered: var(--ink);
   --bn-background-color-hovered: var(--hover);
   --bn-text-color-selected: var(--accent-ink);
@@ -62,3 +62,6 @@
 .page .bn-editor .bn-block-content[data-content-type='codeBlock'] > pre { padding: var(--s4); }
 .page .bn-editor .bn-block-content[data-content-type='codeBlock'] > div > select { color: var(--ink); }
 .page .bn-editor input[type='checkbox'] { accent-color: var(--accent); }
+.bn-suggestion-menu, .bn-toolbar, .bn-menu-dropdown, .bn-form-popover, .bn-panel-popover {
+  background: var(--glass-float) !important; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}

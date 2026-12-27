@@ -130,7 +130,7 @@ function PageEditor({ page, autosave, state, onReload }: { page: PageData; autos
   const children = data?.tree.filter((other) => other.parentId === page.id) ?? []
   return (
     <article className="page">
-      <header className="page-bar">
+      <header className="page-bar glass-bar">
         <IconButton icon={ArrowLeft} className="page-back" label="Retour" onClick={() => navigate('/')} />
         <Breadcrumb pageId={page.id} />
         <span className="save-status" data-status={state.status} role="status">{STATUS[state.status]}</span>

@@ -2,7 +2,7 @@
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--wallpaper);
   color: var(--ink);
   font: var(--size-body) / 1.5 var(--font);
   -webkit-text-size-adjust: 100%;
@@ -19,16 +19,17 @@ a { color: inherit; }
 .shell { height: 100dvh; }
 .home, .content { height: 100%; }
 .shell[data-screen='home'] .content, .shell[data-screen='content'] .home { display: none; }
-.content { overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
+.content { container-type: inline-size; background: var(--glass-page); overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
 @media (min-width: 1024px) {
   .shell { display: grid; grid-template-columns: var(--panel-width) minmax(0, 1fr); }
   .shell[data-screen] .home { display: flex; }
   .shell[data-screen] .content { display: block; }
-  .home { border-inline-end: 1px solid var(--line); }
+  /* Panneau détaché des bords, comme une barre latérale macOS. */
+  .home { height: calc(100% - 2 * var(--s2)); margin: var(--s2); border: 1px solid var(--glass-edge); border-radius: var(--radius-large); box-shadow: var(--shadow); }
 }
 
 /* Accueil */
-.home { display: flex; flex-direction: column; background: var(--panel); position: relative; }
+.home { display: flex; flex-direction: column; background: var(--glass-panel); position: relative; }
 .home-head {
   display: flex; align-items: center; justify-content: space-between;
   padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s2) var(--s2) var(--s4);
@@ -44,7 +45,7 @@ a { color: inherit; }
 .search-pill {
   flex: 1; display: flex; align-items: center; gap: var(--s2); min-height: var(--target);
   padding: 0 var(--s4); border: 1px solid var(--line); border-radius: var(--radius-pill);
-  background: var(--raised); color: var(--ink-soft);
+  background: var(--glass-float); color: var(--ink-soft);
 }
 .search-pill kbd { display: none; margin-inline-start: auto; font: var(--size-small) var(--font); }
 @media (hover: hover) and (min-width: 1024px) { .search-pill kbd { display: inline; } }
@@ -113,7 +114,7 @@ a { color: inherit; }
 }
 .toast {
   display: flex; align-items: center; gap: var(--s4); max-width: 480px; padding: var(--s3) var(--s4);
-  border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); box-shadow: var(--shadow); pointer-events: auto;
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); pointer-events: auto;
 }
 
 /* Connexion */
@@ -126,15 +127,15 @@ a { color: inherit; }
 .menu { position: relative; }
 .menu-list {
   position: absolute; z-index: 30; inset-block-start: 100%; inset-inline-end: 0; display: grid; min-width: 200px;
-  padding: var(--s1); border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); box-shadow: var(--shadow);
+  padding: var(--s1); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
 }
 .menu-item { display: flex; align-items: center; gap: var(--s3); min-height: var(--target); padding: 0 var(--s3); border: 0; border-radius: var(--radius); background: none; text-align: start; }
 .menu-item.danger { color: var(--danger); }
 .dialog {
   width: min(560px, calc(100vw - 2 * var(--s4))); max-height: calc(100dvh - 2 * var(--s5)); padding: 0; overflow-y: auto;
-  border: 1px solid var(--line); border-radius: var(--radius); background: var(--raised); color: var(--ink); box-shadow: var(--shadow);
+  border: 1px solid var(--line); border-radius: var(--radius-large); color: var(--ink); box-shadow: var(--shadow);
 }
-.dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.dialog::backdrop { background: rgb(0 0 0 / 0.3); }
 .dialog-body, .dialog-form { display: grid; gap: var(--s4); }
 .dialog-body { padding: var(--s5); }
 .dialog h2 { font-size: var(--size-lead); }
@@ -147,3 +148,15 @@ a { color: inherit; }
 .pick { width: 100%; border: 0; background: none; text-align: start; }
 @media (hover: hover) { .menu-item:hover, .pick:hover { background: var(--hover); } }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Verre flottant : le contenu qui passe dessous est flouté. */
+.menu-list, .dialog, .toast {
+  background: var(--glass-float); border-color: var(--glass-edge);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
+/* Le flou est sur un calque à part : posé sur la barre, il empêcherait celui des menus qu'elle contient. */
+.glass-bar::before {
+  content: ''; position: absolute; z-index: -1; inset-block: 0; inset-inline-start: calc(50% - 50cqw); width: 100cqw;
+  border-bottom: 1px solid var(--line); background: var(--glass-bar);
+  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+}
