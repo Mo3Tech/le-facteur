@@ -50,7 +50,7 @@ scripts/                 bench-search.ts, Register-AlineaTask.ps1
 
 ---
 
-### Tâche 1 : Base de données et pages
+### Task 1: Base de données et pages
 
 **Files:** Create `package.json`, `tsconfig.json`, `.gitignore`, `shared/types.ts`, `server/db.ts`, `server/pages.ts`, `server/blocks.ts` · Test `tests/server/pages.test.ts`
 
@@ -87,7 +87,7 @@ class PageStore {
 - [ ] **Étape 4 :** Implémenter. WAL et clés étrangères activés; identifiants par `crypto.randomUUID()`.
 - [ ] **Étape 5 :** Même commande → tout passe. Commit `feat: add page store`.
 
-### Tâche 2 : Recherche exacte et par fragments
+### Task 2: Recherche exacte et par fragments
 
 **Files:** Create `server/search/{normalize,query,index,snippet}.ts` · Test `tests/server/search.test.ts`
 
@@ -128,7 +128,7 @@ class SearchIndex {
 - [ ] **Étape 5 :** Brancher `SearchIndex` sur `onChange`. Test : une erreur d'indexation annule aussi l'écriture de la page.
 - [ ] **Étape 6 :** Les deux fichiers de tests passent. Commit `feat: add letter-level search`.
 
-### Tâche 3 : Fautes de frappe et performance
+### Task 3: Fautes de frappe et performance
 
 **Files:** Create `server/search/typo.ts`, `scripts/bench-search.ts` · Test `tests/server/typo.test.ts`
 
@@ -139,7 +139,7 @@ class SearchIndex {
 - [ ] **Étape 3 :** `bench-search.ts` : base temporaire, 20 000 pages, au moins 100 000 mots distincts **vérifiés et affichés**, 500 requêtes de tous types. Affiche p50, p95 et maximum par type; code de sortie 1 si p95 >= 50 ms. Durée visée : environ une minute, génération comprise.
 - [ ] **Étape 4 :** `node scripts/bench-search.ts` → p95 sous 50 ms. Sinon, optimiser avant de continuer. Commit `feat: add typo correction and search benchmark`.
 
-### Tâche 4 : API, mot de passe et protections
+### Task 4: API, mot de passe et protections
 
 **Files:** Create `server/auth.ts`, `server/app.ts`, `server/main.ts` · Test `tests/server/api.test.ts`
 
@@ -159,7 +159,7 @@ class SearchIndex {
 - [ ] **Étape 3 :** `main.ts` écoute sur `127.0.0.1`, purge la corbeille de plus de 30 jours au démarrage puis chaque jour, et ferme la base proprement à l'arrêt.
 - [ ] **Étape 4 :** Tous les tests serveur passent. Commit `feat: add authenticated API`.
 
-### Tâche 5 : Images et sauvegardes
+### Task 5: Images et sauvegardes
 
 **Files:** Create `server/files.ts`, `server/backup.ts` · Modify `server/app.ts`, `server/main.ts` · Test `tests/server/files.test.ts`, `tests/server/backup.test.ts`
 
@@ -169,7 +169,7 @@ class SearchIndex {
 - [ ] **Étape 2 :** Lancer → échec. Implémenter avec `backup()` de `node:sqlite`, exposé par `server/db.ts`. La copie est écrite sous un nom temporaire, puis renommée. Une sauvegarde par jour, au démarrage si celle du jour manque; `ALINEA_BACKUP` choisit le dossier.
 - [ ] **Étape 3 :** Tests → tout passe. Commit `feat: add images and daily backups`.
 
-### Tâche 6 : Interface, connexion et accueil
+### Task 6: Interface, connexion et accueil
 
 **Files:** Create `vite.config.ts`, `web/{index.html,main.tsx,theme.css,api.ts,App.tsx}`, `web/ui/*`, `web/home/*`, `web/login/*` · Test `tests/e2e/home.spec.ts`
 
@@ -182,7 +182,7 @@ Arbre de l'accueil : barre du haut (réglages, accueil) → Récents → Favoris
 - [ ] **Étape 3 :** Lancer → échec. Implémenter. Thème `light`, `dark` ou système.
 - [ ] **Étape 4 :** e2e → tout passe. Regarder les captures aux quatre largeurs, dans les deux thèmes. Commit `feat: add home screen`.
 
-### Tâche 7 : Éditeur
+### Task 7: Éditeur
 
 **Files:** Create `web/editor/{PageView,Editor,PageLink,ConflictDialog}.tsx`, `web/editor/schema.ts`, `web/editor/useAutosave.ts` · Test `tests/server/autosave.test.ts`, `tests/e2e/editor.spec.ts`
 
@@ -194,7 +194,7 @@ Arbre de l'accueil : barre du haut (réglages, accueil) → Récents → Favoris
 - [ ] **Étape 4 :** Tests → tout passe, dans Chromium et WebKit au format iPhone. Commit `feat: add block editor with safe autosave`.
 - [ ] **Étape 5 : point de contrôle.** L'essai sur l'iPhone réel exige Tailscale, que seul l'utilisateur peut installer. WebKit émulé ne le remplace pas : signaler ce contrôle comme non fait tant qu'il ne l'est pas.
 
-### Tâche 8 : Écran de recherche
+### Task 8: Écran de recherche
 
 **Files:** Create `web/search/{SearchView,ResultRow}.tsx`, `web/search/useSearch.ts` · Test `tests/e2e/search.spec.ts`
 
@@ -206,7 +206,7 @@ Arbre : champ (loupe, texte, `Aa`, effacer) → résultats → « Résultats pro
 - [ ] **Étape 2 :** Lancer → échec. Implémenter avec `AbortController`; surlignage par segments, jamais par HTML injecté.
 - [ ] **Étape 3 :** Tests → tout passe. Commit `feat: add instant search screen`.
 
-### Tâche 9 : Export et import
+### Task 9: Export et import
 
 **Files:** Create `server/transfer/{markdown,export,import}.ts` · Modify `server/app.ts` · Test `tests/server/transfer.test.ts`
 
@@ -216,7 +216,7 @@ Arbre : champ (loupe, texte, `Aa`, effacer) → résultats → « Résultats pro
 - [ ] **Étape 2 :** Lancer → échec. Implémenter avec `yauzl`, `yazl` et `ServerBlockNoteEditor`. Tout l'import tient dans une page parente « Import du AAAA-MM-JJ ».
 - [ ] **Étape 3 :** Tests → tout passe. **Limite :** la forme exacte d'un export Notion n'est pas entièrement documentée; ces cas sont construits à la main et devront être confirmés avec un vrai export. Commit `feat: add Markdown export and Notion import`.
 
-### Tâche 10 : Réglages, installation et livraison
+### Task 10: Réglages, installation et livraison
 
 **Files:** Create `web/settings/*`, `web/public/manifest.webmanifest`, icônes originales, `scripts/Register-AlineaTask.ps1`, `README.md` · Test `tests/e2e/settings.spec.ts`
 
