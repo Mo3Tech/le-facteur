@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { Writable } from 'node:stream'
 import cookie from '@fastify/cookie'
+import fastifyStatic from '@fastify/static'
 import Fastify from 'fastify'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { HomeData, PageMeta, PagePatch, PageView, Session } from '../shared/types.ts'
@@ -17,6 +18,8 @@ export type AppOptions = {
   dataDir: string
   /** Par défaut, un dossier voisin des données. */
   backupDir?: string
+  /** Interface compilée; sans elle, seule l'API répond. */
+  webDir?: string
   now?: () => number
   /** Destination des journaux; aucun journal si absente. */
   logStream?: Writable
@@ -121,7 +124,23 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     if (!known) request.log.error(error)
     return reply.code(known?.status ?? 500).send(known?.body ?? { error: 'Erreur interne' })
   })
-  app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'Introuvable' }))
+  const { webDir } = options
+  if (webDir) {
+    await app.register(fastifyStatic, {
+      root: webDir,
+      wildcard: false,
+      setHeaders: (reply, path) => {
+        // Les fichiers de assets/ portent une empreinte dans leur nom; les autres doivent être revérifiés.
+        const hashed = path.startsWith(join(webDir, 'assets'))
+        reply.header('cache-control', hashed ? 'public, max-age=31536000, immutable' : 'no-cache')
+      },
+    })
+  }
+  app.setNotFoundHandler((request, reply) => {
+    // /p/…, /search : ces adresses n'existent que dans l'interface.
+    const isScreen = webDir && request.method === 'GET' && !request.url.startsWith('/api/') && !request.url.startsWith('/assets/')
+    return isScreen ? reply.sendFile('index.html') : reply.code(404).send({ error: 'Introuvable' })
+  })
 
   const cookieOptions = (request: FastifyRequest) => ({
     path: '/', httpOnly: true, sameSite: 'strict' as const, maxAge: SESSION_MS / 1000,

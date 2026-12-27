@@ -12,7 +12,7 @@ const dataDir = resolve(process.env.ALINEA_DATA ?? 'data')
 
 const backupDir = process.env.ALINEA_BACKUP ? resolve(process.env.ALINEA_BACKUP) : undefined
 
-const app = await buildApp({ dataDir, backupDir, logStream: process.stdout })
+const app = await buildApp({ dataDir, backupDir, webDir: resolve(import.meta.dirname, '../dist'), logStream: process.stdout })
 const { pages, index, backups } = app.services
 
 function maintain(): void {

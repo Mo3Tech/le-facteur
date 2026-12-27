@@ -1,0 +1,61 @@
+/*
+ * Seule source des couleurs, tailles, rayons et ombres.
+ * L'accent est le vermillon des pieds-de-mouche (¶) tracés dans les manuscrits, l'alinéa d'origine.
+ */
+:root {
+  color-scheme: light;
+  --paper: #fdfcfa;
+  --panel: #f5f3ef;
+  --raised: #ffffff;
+  --hover: #eae7e1;
+  --line: #dedad2;
+  --ink: #22201d;
+  --ink-soft: #625d56;
+  --accent: #b23a22;
+  --accent-ink: #ffffff;
+  --mark: #ffe08a;
+  --mark-ink: #22201d;
+  --danger: #a3271a;
+  --shadow: 0 4px 16px rgb(34 32 29 / 0.14);
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --target: 44px;
+  --radius: 8px;
+  --radius-pill: 999px;
+  --panel-width: 304px;
+  --text-width: 720px;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --size-small: 0.875rem;
+  --size-body: 1rem;
+  --size-lead: 1.25rem;
+  --size-title: 2rem;
+  --fast: 120ms ease-out;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #1b1a19;
+  --panel: #232220;
+  --raised: #2c2a28;
+  --hover: #34322f;
+  --line: #3d3a36;
+  --ink: #efebe4;
+  --ink-soft: #ada69b;
+  --accent: #f08a6c;
+  --accent-ink: #1b1a19;
+  --mark: #6b5312;
+  --mark-ink: #fff4d1;
+  --danger: #ff9b8a;
+  --shadow: 0 4px 20px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --fast: 0ms; }
+}
