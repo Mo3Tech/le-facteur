@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite'
+import { backup, DatabaseSync } from 'node:sqlite'
 import type { SQLInputValue, StatementSync } from 'node:sqlite'
 
 // Seul module qui connaît node:sqlite : son API n'est pas encore déclarée stable.
@@ -106,9 +106,26 @@ export class Db {
     }
   }
 
+  /** Copie cohérente, même si des écritures ont lieu pendant ce temps. */
+  async backupTo(path: string): Promise<void> {
+    await backup(this.raw, path)
+  }
+
   close(): void {
     this.#statements.clear()
     this.raw.close()
+  }
+}
+
+/** Lance une erreur si le fichier n'est pas une base d'Alinéa intacte. */
+export function checkDatabase(path: string): void {
+  const db = new DatabaseSync(path, { readOnly: true })
+  try {
+    const result = db.prepare('PRAGMA quick_check').get() as { quick_check: string }
+    if (result.quick_check !== 'ok') throw new Error('Base de données endommagée')
+    db.prepare('SELECT count(*) FROM pages').get()
+  } finally {
+    db.close()
   }
 }
 

@@ -51,3 +51,5 @@ export type PageView = Page & { path: PageRef[]; backlinks: PageMeta[] }
 export type HomeData = { recents: PageMeta[]; favorites: PageMeta[]; tree: PageMeta[] }
 
 export type Session = { configured: boolean; authenticated: boolean; canSetup: boolean }
+
+export type BackupStatus = { folder: string; last: string | null; count: number; error: string | null }

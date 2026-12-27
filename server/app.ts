@@ -1,24 +1,28 @@
 import { mkdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { Writable } from 'node:stream'
 import cookie from '@fastify/cookie'
 import Fastify from 'fastify'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { HomeData, PageMeta, PagePatch, PageView, Session } from '../shared/types.ts'
 import { AlreadyConfiguredError, Auth, MIN_PASSWORD_LENGTH, SESSION_MS, TooManyAttemptsError, WrongPasswordError } from './auth.ts'
+import { Backups } from './backup.ts'
 import { openDb } from './db.ts'
 import type { Db } from './db.ts'
+import { FileStore, MAX_FILE_BYTES, UnsupportedFileError } from './files.ts'
 import { ConflictError, CycleError, NotFoundError, PageStore } from './pages.ts'
 import { SearchIndex } from './search/index.ts'
 
 export type AppOptions = {
   dataDir: string
+  /** Par défaut, un dossier voisin des données. */
+  backupDir?: string
   now?: () => number
   /** Destination des journaux; aucun journal si absente. */
   logStream?: Writable
 }
 
-export type Services = { db: Db; pages: PageStore; index: SearchIndex }
+export type Services = { db: Db; pages: PageStore; index: SearchIndex; files: FileStore; backups: Backups }
 
 declare module 'fastify' {
   interface FastifyInstance { services: Services }
@@ -28,6 +32,7 @@ const COOKIE = 'alinea_session'
 const OPEN_ROUTES = new Set(['/api/session', '/api/setup', '/api/login'])
 const MAX_BODY = 10 * 1024 * 1024
 const RECENT_PAGES = 12
+const KEPT_BACKUPS = 14
 
 const HEADERS = {
   // Les styles en ligne sont exigés par l'éditeur (positions de menus, largeurs de colonnes).
@@ -65,6 +70,7 @@ const body = (properties: Record<string, object>, required: string[] = []) => ({
 function toResponse(error: unknown): { status: number; body: Record<string, unknown> } | null {
   if (error instanceof ConflictError) return { status: 409, body: { error: error.message, current: error.current } }
   if (error instanceof NotFoundError) return { status: 404, body: { error: 'Page introuvable' } }
+  if (error instanceof UnsupportedFileError) return { status: 415, body: { error: error.message } }
   if (error instanceof CycleError) return { status: 400, body: { error: error.message } }
   if (error instanceof AlreadyConfiguredError) return { status: 409, body: { error: 'Le mot de passe existe déjà' } }
   if (error instanceof TooManyAttemptsError) return { status: 429, body: { error: 'Trop d’essais. Réessayez dans quinze minutes.' } }
@@ -81,6 +87,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const index = new SearchIndex(db)
   const pages = new PageStore(db, (id) => index.put(id), now)
   const auth = new Auth(db, now)
+  const files = new FileStore(options.dataDir)
+  const target = options.backupDir ?? join(dirname(options.dataDir), 'sauvegardes')
+  const backups = new Backups({ db, dataDir: options.dataDir, target, keep: KEPT_BACKUPS, now })
 
   const app = Fastify({
     bodyLimit: MAX_BODY,
@@ -92,7 +101,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       serializers: { req: (request: { method: string; url: string }) => ({ method: request.method, path: request.url.split('?')[0] }) },
     } : false,
   })
-  app.decorate('services', { db, pages, index })
+  app.decorate('services', { db, pages, index, files, backups })
+  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_request, data, done) => done(null, data))
   app.addHook('onClose', async () => db.close())
   await app.register(cookie)
 
@@ -192,6 +202,22 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   })
 
   app.get('/api/trash', async (): Promise<PageMeta[]> => pages.trashed())
+
+  app.post<{ Body: Buffer | undefined }>('/api/files', { bodyLimit: MAX_FILE_BYTES }, async (request) =>
+    files.save(request.body ?? Buffer.alloc(0)))
+
+  app.get<{ Params: { id: string } }>('/api/files/:id', async (request, reply) => {
+    const file = await files.read(request.params.id)
+    if (!file) return reply.code(404).send({ error: 'Fichier introuvable' })
+    return reply.type(file.mime).header('cache-control', 'private, max-age=31536000, immutable').send(file.data)
+  })
+
+  app.get('/api/backup', async () => backups.status())
+
+  app.post('/api/backup', async () => {
+    await backups.run()
+    return backups.status()
+  })
 
   app.get<{ Querystring: { q?: string; exact?: string } }>('/api/search', async (request) =>
     index.search(String(request.query.q ?? ''), { exact: request.query.exact === 'true' }))
