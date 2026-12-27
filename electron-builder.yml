@@ -1,0 +1,29 @@
+appId: local.alinea.wiki
+productName: Alinea
+copyright: Projet personnel
+directories: { output: release, buildResources: desktop/assets }
+files:
+  - dist/**
+  - dist-desktop/**
+  - desktop/assets/icon.png
+  - package.json
+  - '!node_modules/node-pty/{deps,src,third_party,scripts}/**'
+  - '!node_modules/node-pty/prebuilds/{darwin-*,win32-arm64}/**'
+  - '!**/*.{map,pdb}'
+# Fichiers exécutables et modules natifs : Windows ne peut pas les lancer depuis l'archive.
+asarUnpack: ['**/node_modules/node-pty/**']
+# node-pty fournit déjà son module pour Windows x64.
+npmRebuild: false
+publish: null
+win:
+  icon: desktop/assets/icon.png
+  target: [{ target: nsis, arch: x64 }, { target: portable, arch: x64 }]
+nsis:
+  artifactName: Alinea-Installation-${version}.exe
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  installerLanguages: [fr_FR]
+  language: 1036
+portable: { artifactName: 'Alinea-Portable-${version}.exe' }

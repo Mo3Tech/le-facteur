@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { desktop } from './desktop.ts'
 import { stored } from './storage.ts'
 
 export type ThemeChoice = 'system' | 'light' | 'dark'
@@ -23,6 +24,8 @@ export const useShownTheme = (): 'light' | 'dark' =>
   useSyncExternalStore(subscribe, () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
 
 export function startTheme(): void {
+  if (desktop) document.documentElement.dataset.desktop = ''
+  desktop?.setTheme(choice.get())
   apply()
   system.addEventListener('change', apply)
 }
@@ -31,5 +34,6 @@ export const getTheme = (): ThemeChoice => choice.get()
 
 export function setTheme(value: ThemeChoice): void {
   choice.set(value)
+  desktop?.setTheme(value)
   apply()
 }

@@ -26,6 +26,8 @@ export type AppOptions = {
   backupDir?: string
   /** Interface compilée; sans elle, seule l'API répond. */
   webDir?: string
+  /** Dans l'application Windows, rien n'écoute sur le réseau : la session Windows protège le wiki, sans mot de passe. */
+  isDesktop?: boolean
   now?: () => number
   /** Destination des journaux; aucun journal si absente. */
   logStream?: Writable
@@ -133,6 +135,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   app.addHook('onRequest', async (request, reply) => {
     reply.headers(HEADERS)
+    if (options.isDesktop) return
     if (!isAllowedHost(hostname(request))) return reply.code(403).send({ error: 'Adresse non autorisée' })
     const path = request.url.split('?')[0]!
     if (!path.startsWith('/api/')) return
@@ -174,7 +177,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     return { ok: true }
   }
 
-  app.get('/api/session', async (request): Promise<Session> => ({
+  app.get('/api/session', async (request): Promise<Session> => options.isDesktop ? { configured: true, authenticated: true, canSetup: false } : ({
     configured: auth.isConfigured(),
     authenticated: auth.isOpen(request.cookies[COOKIE]),
     canSetup: !auth.isConfigured() && isLoopback(hostname(request)),

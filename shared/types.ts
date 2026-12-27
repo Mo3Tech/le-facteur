@@ -55,3 +55,15 @@ export type Session = { configured: boolean; authenticated: boolean; canSetup: b
 export type BackupStatus = { folder: string; last: string | null; count: number; error: string | null }
 
 export type ImportReport = { pages: number; images: number; skipped: { path: string; reason: string }[] }
+
+/** Ce que l'application Windows met à disposition de la page. Absent dans un navigateur. */
+export type DesktopBridge = {
+  setTheme: (theme: 'system' | 'light' | 'dark') => void
+  terminal: {
+    start: (cols: number, rows: number) => Promise<void>
+    input: (data: string) => void
+    resize: (cols: number, rows: number) => void
+    onData: (run: (data: string) => void) => () => void
+    onExit: (run: () => void) => () => void
+  }
+}

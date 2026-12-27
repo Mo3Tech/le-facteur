@@ -16,6 +16,7 @@
   --mark: #ffe08a;
   --mark-ink: #22201d;
   --danger: #a3271a;
+  --selection: rgb(178 58 34 / 0.25);
   --shadow: 0 8px 32px rgb(34 32 29 / 0.18);
 
   /* Verre : fond coloré de la fenêtre, puis surfaces translucides posées dessus. */
@@ -70,6 +71,7 @@
   --mark: #6b5312;
   --mark-ink: #fff4d1;
   --danger: #ff9b8a;
+  --selection: rgb(240 138 108 / 0.35);
   --shadow: 0 8px 36px rgb(0 0 0 / 0.5);
 
   --wallpaper:
@@ -88,9 +90,13 @@
   :root { --fast: 0ms; }
 }
 
+/* Application Windows : le fond est le bureau lui-même, flouté par le système. */
+:root[data-desktop] { --wallpaper: transparent; --caption: 144px; }
+:root[data-desktop]:not([data-theme='dark']) { --glass-panel: rgb(253 251 248 / 0.55); --glass-page: rgb(253 252 250 / 0.84); }
+
 /* Demandé par la personne, ou flou non géré : mêmes surfaces, sans transparence. */
 @media (prefers-reduced-transparency: reduce) {
-  :root, :root[data-theme='dark'] {
+  :root, :root[data-theme='dark'], :root[data-desktop]:not([data-theme='dark']), :root[data-desktop][data-theme='dark'] {
     --wallpaper: var(--paper);
     --glass-panel: var(--panel);
     --glass-page: var(--paper);

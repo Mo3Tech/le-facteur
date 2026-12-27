@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["shared", "server", "web", "tests", "scripts"]
+  "include": ["shared", "server", "desktop", "web", "tests", "scripts"]
 }

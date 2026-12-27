@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { Session } from '../shared/types.ts'
 import { api, SESSION_CLOSED } from './api.ts'
+import { desktop } from './desktop.ts'
 import { HomeProvider } from './home/HomeData.tsx'
 import { Home } from './home/Home.tsx'
 import { Login } from './login/Login.tsx'
@@ -19,6 +20,8 @@ function Screen({ path }: { path: string }) {
   if (pageId) return <Suspense fallback={<Skeleton />}><PageView key={pageId} id={pageId} /></Suspense>
   return <EmptyState title="Page introuvable" />
 }
+
+const Terminal = lazy(() => import('./terminal/Terminal.tsx'))
 
 function useSearchShortcut() {
   useEffect(() => {
@@ -39,12 +42,32 @@ function useSearchShortcut() {
 function Wiki() {
   const path = usePath()
   useSearchShortcut()
+  // Une fois ouvert, le terminal reste en vie quand on le masque : ses commandes continuent.
+  const [terminal, setTerminal] = useState<'closed' | 'hidden' | 'open'>('closed')
+  const toggleTerminal = useCallback(() => setTerminal((state) => state === 'open' ? 'hidden' : 'open'), [])
+  useEffect(() => {
+    if (!desktop) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== 'Backquote' || !event.ctrlKey) return
+      event.preventDefault()
+      toggleTerminal()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [toggleTerminal])
   return (
     <ToastProvider>
       <HomeProvider>
         <div className="shell" data-screen={path === '/' ? 'home' : 'content'}>
-          <Home />
-          <main className="content"><Screen path={path} /></main>
+          <Home onToggleTerminal={desktop && toggleTerminal} />
+          <div className="workspace">
+            <main className="content"><Screen path={path} /></main>
+            {desktop && terminal !== 'closed' && (
+              <Suspense>
+                <Terminal bridge={desktop.terminal} hidden={terminal === 'hidden'} onHide={toggleTerminal} onExit={() => setTerminal('closed')} />
+              </Suspense>
+            )}
+          </div>
         </div>
       </HomeProvider>
     </ToastProvider>

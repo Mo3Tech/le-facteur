@@ -1,4 +1,4 @@
-import { Plus, Search, Settings, SquarePen } from 'lucide-react'
+import { Plus, Search, Settings, SquarePen, SquareTerminal } from 'lucide-react'
 import type { PageMeta } from '../../shared/types.ts'
 import { navigate, usePath } from '../router.ts'
 import { Button, IconButton, Link } from '../ui/controls.tsx'
@@ -45,12 +45,13 @@ function HomeContent() {
   )
 }
 
-export function Home() {
+export function Home({ onToggleTerminal }: { onToggleTerminal?: () => void }) {
   const { createPage } = useHome()
   return (
     <nav className="home" aria-label="Navigation du wiki">
       <header className="home-head">
         <Link to="/" className="brand"><span aria-hidden>¶</span> Alinéa</Link>
+        {onToggleTerminal && <IconButton icon={SquareTerminal} label="Terminal" title="Terminal (Ctrl + `)" onClick={onToggleTerminal} />}
         <IconButton icon={Settings} label="Réglages" onClick={() => navigate('/settings')} />
       </header>
       <div className="home-scroll"><HomeContent /></div>

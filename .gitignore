@@ -7,3 +7,5 @@ playwright-report/
 .superpowers/
 sauvegardes/
 data-*/
+dist-desktop/
+release/

@@ -1,0 +1,75 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { _electron, expect, test as base } from '@playwright/test'
+import type { ElectronApplication, Page } from '@playwright/test'
+
+type Desktop = { app: ElectronApplication; window: Page; folder: string }
+
+const launch = async (folder: string) => {
+  // ALINEA_EXE vise l'application installable; sinon le code compilé tourne dans Electron.
+  const executablePath = process.env.ALINEA_EXE
+  const app = await _electron.launch({ executablePath, args: executablePath ? [] : ['.'], env: { ...process.env as Record<string, string>, ALINEA_HOME: folder } })
+  return { app, window: await app.firstWindow() }
+}
+
+const test = base.extend<{ desktop: Desktop }>({
+  // oxlint-disable-next-line no-empty-pattern
+  desktop: async ({}, use) => {
+    const folder = mkdtempSync(join(tmpdir(), 'alinea-desktop-'))
+    const opened = await launch(folder)
+    await use({ ...opened, folder })
+    await opened.app.close().catch(() => {})
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+  },
+})
+
+test('s’ouvre sans mot de passe ni port réseau; une page écrite revient après redémarrage', async ({ desktop }) => {
+  const { app, window, folder } = desktop
+  await window.getByRole('button', { name: 'Créer une page' }).click()
+  await window.getByLabel('Titre de la page').fill('Réseau du bureau')
+  await window.keyboard.press('Enter')
+  await window.keyboard.type('Le VLAN 20')
+  await expect(window.getByText('Enregistré', { exact: true })).toBeVisible()
+  const handles = await app.evaluate(() => process.getActiveResourcesInfo().filter((name) => name === 'TCPServerWrap'))
+  expect(handles).toEqual([])
+  await app.close()
+
+  const again = await launch(folder)
+  await expect(again.window.getByRole('button', { name: /Rechercher/ })).toBeVisible()
+  await again.window.keyboard.press('Control+k')
+  await again.window.keyboard.type('vlan')
+  await expect(again.window.getByRole('option')).toContainText('Réseau du bureau')
+  await again.app.close()
+})
+
+test('la page ne peut ni atteindre Node ni quitter l’application', async ({ desktop: { app, window } }) => {
+  await expect(window.getByRole('button', { name: 'Créer une page' })).toBeVisible()
+  expect(await window.evaluate(() => ['require', 'process', 'module'].filter((name) => name in globalThis))).toEqual([])
+  await app.evaluate(({ shell }) => {
+    const opened: string[] = []
+    Object.assign(globalThis, { opened })
+    shell.openExternal = async (url: string) => { opened.push(url) }
+  })
+  await window.evaluate(() => { self.open('https://exemple.ca/'); self.open('file:///C:/Windows/System32/calc.exe'); self.location.href = 'https://exemple.ca/deux' })
+  await window.waitForTimeout(500)
+  expect(window.url()).toMatch(/^app:\/\/alinea\//)
+  expect(app.windows()).toHaveLength(1)
+  expect(await app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened)).toEqual(['https://exemple.ca/', 'https://exemple.ca/deux'])
+})
+
+test('le terminal exécute une commande PowerShell et la garde quand on le masque', async ({ desktop: { window } }) => {
+  await window.getByRole('button', { name: 'Terminal' }).click()
+  const terminal = window.getByRole('region', { name: 'Terminal PowerShell' })
+  await expect(terminal.locator('.xterm-rows')).toContainText('>', { timeout: 20_000 })
+  await window.keyboard.type('"total $(40 + 2) v$($PSVersionTable.PSVersion.Major)"\r')
+  await expect(terminal.locator('.xterm-rows')).toContainText(/total 42 v[57]/, { timeout: 10_000 })
+  const unused = await terminal.locator('.terminal-screen').evaluate((el) => el.clientHeight - el.querySelector('.xterm-screen')!.clientHeight)
+  expect(unused).toBeLessThan(40)
+  await window.keyboard.press('Control+Backquote')
+  await expect(terminal).toBeHidden()
+  await window.keyboard.press('Control+Backquote')
+  await expect(terminal.locator('.xterm-rows')).toContainText('total 42')
+  await window.keyboard.type('exit\r')
+  await expect(terminal).toBeHidden()
+})
