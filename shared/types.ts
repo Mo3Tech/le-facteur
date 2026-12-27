@@ -25,3 +25,21 @@ export type PagePatch = {
   favorite?: boolean
   blocks?: Block[]
 }
+
+export type SnippetPart = { text: string; match: boolean }
+
+export type Hit = {
+  kind: 'page'
+  pageId: string
+  title: string
+  icon: string | null
+  path: string[]
+  blockId: string | null
+  snippet: SnippetPart[]
+}
+
+export type SearchResult = {
+  hits: Hit[]
+  near: { term: string; hits: Hit[] } | null
+  tookMs: number
+}
