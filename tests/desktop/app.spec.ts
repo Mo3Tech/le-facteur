@@ -95,3 +95,19 @@ test('image, export et import passent sans serveur réseau', async ({ desktop: {
   await window.getByLabel('Importer un fichier ZIP').setInputFiles({ name: 'export.zip', mimeType: 'application/zip', buffer: zip })
   await expect(window.getByText('1 page importée, 0 image')).toBeVisible()
 })
+
+test('fermer la fenêtre juste après avoir tapé ne perd rien', async ({ desktop: { app, window, folder } }) => {
+  await window.getByRole('button', { name: 'Créer une page' }).click()
+  await window.getByLabel('Titre de la page').fill('Dernière minute')
+  await window.keyboard.press('Enter')
+  await window.keyboard.type('Phrase tapée avant de fermer')
+  const closed = app.waitForEvent('close')
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.close())
+  await closed
+
+  const again = await launch(folder)
+  await again.window.getByRole('link', { name: 'Dernière minute' }).first().click()
+  await expect(again.window.getByText('Phrase tapée avant de fermer')).toBeVisible()
+  await expect(again.window.getByRole('dialog')).toBeHidden()
+  await again.app.close()
+})
